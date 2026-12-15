@@ -9,7 +9,7 @@ Repository: [https://github.com/tundes/certain-connections](https://github.com/t
 You’ll need [Visual Studio Code](https://code.visualstudio.com/download), [Git](https://git-scm.com/downloads), [Node.js LTS](https://nodejs.org/en/download), and access to the project’s GitHub repository.
 
 1. In VS Code, open the Command Palette (`Cmd+Shift+P` on Mac or `Ctrl+Shift+P` on Windows/Linux), run **Git: Clone**, and paste `https://github.com/tundes/certain-connections.git`. Open the cloned project folder.
-2. In VS Code, install the [Codex extension by OpenAI](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) from Extensions, then sign in with your Open AI / ChatGPT login details.
+2. In VS Code, install the [Codex extension by OpenAI](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) from Extensions, then sign in with your Open AI / ChatGPT login details. If struggling to find the login window, check for Codex tab near the top right. 
 3. Open **Terminal → New Terminal** and run:
 
    ```bash
