@@ -26,7 +26,7 @@ export default function LoginPage() {
           </div>
           <p className="eyebrow light">One church. One community.</p>
           <h1>Connected in faith,<br />wherever you are.</h1>
-          <p>Bringing Deeper Life members and churches across the United Kingdom closer together.</p>
+          <p>Bringing members and churches across the United Kingdom closer together.</p>
         </div>
       </section>
       <section className="auth-panel">
@@ -61,7 +61,7 @@ export default function LoginPage() {
           )}
           <p className="eyebrow">Welcome back</p>
           <h2>Sign in to your account</h2>
-          <p className="subtle">Enter your details to continue to Deeper Life Connect.</p>
+          <p className="subtle">Enter your details to continue to Certain Connections.</p>
           <form action={formAction}>
             <input type="hidden" name="role" value={role} />
             <input type="hidden" name="adminScope" value={scope} />
@@ -78,7 +78,7 @@ export default function LoginPage() {
               {pending ? "Signing in..." : "Sign in"} <Icon className="size-[18px]" name="arrow" />
             </button>
           </form>
-          <div className="divider"><span>New to Deeper Life Connect?</span></div>
+          <div className="divider"><span>New to Certain Connections?</span></div>
           <a className="button button-secondary button-full" href="/register">Create an account</a>
           <p className="privacy-note">
             Your information is handled securely and is only visible to authorised church administrators.

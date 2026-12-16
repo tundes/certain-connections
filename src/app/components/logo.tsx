@@ -1,13 +1,19 @@
+import Image from "next/image";
+
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="logo">
-      <span className="official-logo" aria-hidden="true">
-        <span className="logo-cross">†</span>
-      </span>
+      <Image
+        className="official-logo"
+        src="/deeper-life-logo.png"
+        alt="Certain Connections"
+        width={459}
+        height={400}
+        priority
+      />
       {!compact && (
         <div>
-          <strong>Deeper Life</strong>
-          <span>Connect</span>
+          <strong>Certain Connections</strong>
         </div>
       )}
     </div>

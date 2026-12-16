@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Deeper Life Connect | Membership Administration",
+  title: "Certain Connections | Membership Administration",
   description:
     "An administrative overview of members, regions, and local churches.",
 };

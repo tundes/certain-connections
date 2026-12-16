@@ -1,4 +1,4 @@
-# Deeper Life Connect
+# Certain Connections
 
 Deeper Life Connect is a Next.js App Router prototype for managing fictional Deeper Life Bible Church membership records across the United Kingdom.
 
