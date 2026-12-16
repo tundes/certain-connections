@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./icons";
+import { useChurchNetwork } from "../members/member-store";
 
 const navigationItems: {
   label: string;
@@ -11,17 +12,32 @@ const navigationItems: {
 }[] = [
   { label: "Dashboard", href: "/", icon: "dashboard" },
   { label: "Members", href: "/members", icon: "members" },
+  { label: "Newcomers", href: "/newcomers", icon: "members" },
+  { label: "Follow-ups", href: "/follow-ups", icon: "calendar" },
+  { label: "Evangelism outreach", href: "/outreach", icon: "sparkles" },
+  { label: "Reports", href: "/reports", icon: "trend" },
   { label: "Regions", href: "/regions", icon: "regions" },
   { label: "Local churches", href: "/churches", icon: "churches" },
+  { label: "Users & roles", href: "/users", icon: "members" },
 ];
 
 function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
+  const { currentUser } = useChurchNetwork();
+  const visibleNavigationItems = navigationItems.filter((item) => {
+    if (
+      ["/regions", "/churches", "/users"].includes(item.href) &&
+      currentUser.role !== "National Administrator"
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <nav aria-label="Main navigation">
       <ul className={mobile ? "flex min-w-max gap-1" : "space-y-1.5"}>
-        {navigationItems.map((item) => {
+        {visibleNavigationItems.map((item) => {
           const isActive =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
 
@@ -59,6 +75,14 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
 }
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const { users, currentUser, setCurrentUserId } = useChurchNetwork();
+  const initials = currentUser.name
+    .split(" ")
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
     <div className="min-h-screen bg-[#f6f7f4] text-[#1d2b24]">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[258px] flex-col bg-[#183d32] px-5 py-6 text-white lg:flex">
@@ -86,6 +110,26 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <NavigationLinks />
 
         <div className="mt-auto">
+          <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-white/45">
+            Sample role preview
+            <select
+              aria-label="Preview sample user role"
+              className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-white/[0.08] px-2.5 text-xs font-normal normal-case tracking-normal text-white"
+              onChange={(event) => setCurrentUserId(event.target.value)}
+              value={currentUser.id}
+            >
+              {users
+                .filter((user) => user.active)
+                .map((user) => (
+                  <option className="text-[#304137]" key={user.id} value={user.id}>
+                    {user.name} · {user.role}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <p className="mb-4 text-[10px] text-white/45">
+            Preview only; this is not authentication.
+          </p>
           <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
             <span className="mb-3 flex size-9 items-center justify-center rounded-xl bg-[#d8e6d7]/10 text-[#d8e6d7]">
               <Icon className="size-5" name="sparkles" />
@@ -99,12 +143,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="mt-5 flex items-center gap-3 border-t border-white/10 px-1 pt-5">
             <span className="flex size-9 items-center justify-center rounded-full bg-[#d8e6d7] text-xs font-semibold text-[#244b39]">
-              AD
+              {initials}
             </span>
             <span>
-              <span className="block text-sm font-medium">Administrator</span>
+              <span className="block text-sm font-medium">{currentUser.name}</span>
               <span className="mt-0.5 block text-xs text-white/50">
-                Church network
+                {currentUser.role}
               </span>
             </span>
           </div>
@@ -123,8 +167,30 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
             <span className="flex size-8 items-center justify-center rounded-full bg-[#e5eee4] text-[11px] font-semibold text-[#28543e]">
-              AD
+              {initials}
             </span>
+          </div>
+          <div className="px-4 pb-3">
+            <label className="block">
+              <span className="sr-only">Preview sample user role</span>
+              <select
+                aria-label="Preview sample user role"
+                className="h-9 w-full rounded-lg border border-[#e1e7e1] bg-white px-2.5 text-xs text-[#304137]"
+                onChange={(event) => setCurrentUserId(event.target.value)}
+                value={currentUser.id}
+              >
+                {users
+                  .filter((user) => user.active)
+                  .map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.name} · {user.role}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <p className="mt-1 text-[10px] text-[#929b94]">
+              Sample role preview only; not authentication.
+            </p>
           </div>
           <div className="overflow-x-auto px-3 pb-3">
             <NavigationLinks mobile />

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "../components/icons";
+import FamilyRelationships from "./family-relationships";
 import {
   getMemberName,
   useChurchNetwork,
@@ -111,6 +112,7 @@ function MemberDialog({
             </div>
           </div>
           <MemberDetails member={member} />
+          <FamilyRelationships member={member} />
           <div className="mt-7 flex flex-col-reverse gap-2 border-t border-[#e8ebe6] pt-5 sm:flex-row sm:justify-end">
             <button
               className="h-10 rounded-xl px-4 text-sm font-medium text-[#65736c] transition hover:bg-[#eff2ed] hover:text-[#304137]"

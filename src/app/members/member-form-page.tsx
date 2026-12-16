@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import type { Member, MemberInput } from "./member-store";
-import { useChurchNetwork } from "./member-store";
+import {
+  getUserScope,
+  OutreachManagementError,
+  useChurchNetwork,
+  type Member,
+  type MemberInput,
+} from "./member-store";
 
 type MemberFormValues = Omit<MemberInput, "churchRoles"> & {
   churchRolesText: string;
@@ -85,11 +90,12 @@ function MemberForm({
   localChurches,
 }: {
   member?: Member;
-  onSave: (input: MemberInput) => void;
+  onSave: (input: MemberInput) => string | null;
   regions: { id: string; name: string }[];
   localChurches: { id: string; name: string; regionId: string }[];
 }) {
   const [values, setValues] = useState(() => getInitialValues(member));
+  const [error, setError] = useState("");
 
   function updateField(field: keyof MemberFormValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -102,7 +108,11 @@ function MemberForm({
       .split(/[,\n]/)
       .map((role) => role.trim())
       .filter(Boolean);
-    onSave({ ...memberFields, churchRoles });
+    const message = onSave({ ...memberFields, churchRoles });
+    if (message) {
+      setError(message);
+      return;
+    }
   }
 
   const selectedRegion = regions.find((region) => region.name === values.region);
@@ -340,6 +350,14 @@ function MemberForm({
         </FormSection>
       </div>
 
+      {error && (
+        <p
+          className="mx-5 mb-4 rounded-xl border border-[#efded9] bg-[#fff9f7] px-4 py-3 text-sm text-[#a34d3e] sm:mx-7"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
       <div className="sticky bottom-0 flex flex-col-reverse gap-2 border-t border-[#e8ebe6] bg-[#fbfcfa]/95 px-5 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <p className="text-[11px] text-[#929b94]">
           <span className="text-[#a75c4d]">*</span> Required fields
@@ -373,9 +391,17 @@ export default function MemberFormPage({
     members,
     regions,
     localChurches,
+    currentUser,
     addMember,
     updateMember,
   } = useChurchNetwork();
+  const scope = getUserScope(currentUser, regions, localChurches);
+  const accessibleRegions = regions.filter((region) =>
+    scope.regionIds.includes(region.id),
+  );
+  const accessibleChurches = localChurches.filter((church) =>
+    scope.churchIds.includes(church.id),
+  );
   const member = members.find((record) => record.id === memberId);
   const isEditing = memberId !== undefined;
 
@@ -401,12 +427,18 @@ export default function MemberFormPage({
   }
 
   function handleSave(input: MemberInput) {
-    if (member) {
-      updateMember(member.id, input);
-    } else {
-      addMember(input);
+    try {
+      if (member) {
+        updateMember(member.id, input);
+      } else {
+        addMember(input);
+      }
+      router.push("/members");
+      return null;
+    } catch (error) {
+      if (error instanceof OutreachManagementError) return error.message;
+      throw error;
     }
-    router.push("/members");
   }
 
   return (
@@ -446,10 +478,10 @@ export default function MemberFormPage({
       <div className="overflow-hidden rounded-2xl border border-[#e8ebe6] bg-white shadow-[0_2px_8px_rgba(27,48,37,0.025)]">
         <MemberForm
           key={member?.id ?? "new-member"}
-          localChurches={localChurches}
+          localChurches={accessibleChurches}
           member={member}
           onSave={handleSave}
-          regions={regions}
+          regions={accessibleRegions}
         />
       </div>
     </main>

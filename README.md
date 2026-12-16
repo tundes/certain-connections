@@ -1,6 +1,6 @@
 # Certain Connections
 
-A church membership administration app for managing members, regions, and local churches.
+A church membership administration app for managing members, regions, local churches, user roles, and sample-data reports.
 
 Repository: [https://github.com/tundes/certain-connections](https://github.com/tundes/certain-connections)
 
@@ -19,7 +19,7 @@ You’ll need [Visual Studio Code](https://code.visualstudio.com/download), [Git
 
 4. Visit [http://localhost:3000](http://localhost:3000).
 
-The app uses sample data only. Changes are held in memory and reset when the page is refreshed; there is no database yet. To share a browser preview without local setup, the app must be deployed separately.
+The app uses sample data only. Changes are held in memory and reset when the page is refreshed; there is no database yet. User roles currently describe intended access scopes only: there is no sign-in or authorization, so they do not restrict access to app data. Do not enter real or sensitive member information. To share a browser preview without local setup, the app must be deployed separately.
 
 ## Useful checks
 
