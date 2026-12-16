@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "../components/icons";
 import FamilyRelationships from "./family-relationships";
 import {
+  getUserScope,
   getMemberName,
   useChurchNetwork,
   type Member,
@@ -41,7 +42,7 @@ function MemberDetails({ member }: { member: Member }) {
     { label: "Region", value: member.region },
     { label: "Local church", value: member.localChurch },
     {
-      label: "Church positions / roles",
+      label: "Church Position",
       value: member.churchRoles.length
         ? member.churchRoles.join(", ")
         : "None listed",
@@ -140,24 +141,42 @@ function MemberDialog({
 }
 
 export default function MembersTable() {
-  const { members, regions, localChurches } = useChurchNetwork();
+  const { members, regions, localChurches, currentUser } = useChurchNetwork();
   const [search, setSearch] = useState("");
   const [regionFilter, setRegionFilter] = useState("");
   const [churchFilter, setChurchFilter] = useState("");
   const [viewingMember, setViewingMember] = useState<Member | null>(null);
 
-  const regionNameById = new Map(
-    regions.map((region) => [region.id, region.name]),
+  const scope = getUserScope(currentUser, regions, localChurches);
+  const accessibleRegions = regions.filter((region) =>
+    scope.regionIds.includes(region.id),
   );
-  const availableChurches = localChurches.filter(
+  const accessibleChurches = localChurches.filter((church) =>
+    scope.churchIds.includes(church.id),
+  );
+  const activeRegionFilter = accessibleRegions.some(
+    (region) => region.name === regionFilter,
+  )
+    ? regionFilter
+    : "";
+  const availableChurches = accessibleChurches.filter(
     (church) =>
-      !regionFilter || regionNameById.get(church.regionId) === regionFilter,
+      !activeRegionFilter ||
+      accessibleRegions.find((region) => region.id === church.regionId)?.name ===
+        activeRegionFilter,
   );
+  const activeChurchFilter = availableChurches.some(
+    (church) => church.name === churchFilter,
+  )
+    ? churchFilter
+    : "";
   const filteredMembers = members.filter((member) => {
     const fullName = getMemberName(member).toLocaleLowerCase();
     const matchesName = fullName.includes(search.trim().toLocaleLowerCase());
-    const matchesRegion = !regionFilter || member.region === regionFilter;
-    const matchesChurch = !churchFilter || member.localChurch === churchFilter;
+    const matchesRegion =
+      !activeRegionFilter || member.region === activeRegionFilter;
+    const matchesChurch =
+      !activeChurchFilter || member.localChurch === activeChurchFilter;
     return matchesName && matchesRegion && matchesChurch;
   });
 
@@ -224,10 +243,10 @@ export default function MembersTable() {
                 setRegionFilter(event.target.value);
                 setChurchFilter("");
               }}
-              value={regionFilter}
+              value={activeRegionFilter}
             >
               <option value="">All regions</option>
-              {regions.map((region) => (
+              {accessibleRegions.map((region) => (
                 <option key={region.id}>{region.name}</option>
               ))}
             </select>
@@ -238,7 +257,7 @@ export default function MembersTable() {
             <select
               className={fieldClassName}
               onChange={(event) => setChurchFilter(event.target.value)}
-              value={churchFilter}
+              value={activeChurchFilter}
             >
               <option value="">All local churches</option>
               {availableChurches.map((church) => (

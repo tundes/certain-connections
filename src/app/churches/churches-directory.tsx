@@ -3,20 +3,33 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "../components/icons";
-import { useChurchNetwork } from "../members/member-store";
+import { getUserScope, useChurchNetwork } from "../members/member-store";
 
 const fieldClassName =
   "h-11 w-full rounded-xl border border-[#e1e7e1] bg-white px-3 text-sm text-[#304137] outline-none transition placeholder:text-[#a0aaa3] focus:border-[#6c927a] focus:ring-2 focus:ring-[#dce9df]";
 
 export default function ChurchesDirectory() {
-  const { regions, localChurches } = useChurchNetwork();
+  const { regions, localChurches, currentUser } = useChurchNetwork();
+  const scope = getUserScope(currentUser, regions, localChurches);
+  const accessibleRegions = regions.filter((region) =>
+    scope.regionIds.includes(region.id),
+  );
+  const accessibleChurches = localChurches.filter((church) =>
+    scope.churchIds.includes(church.id),
+  );
+  const canManageStructure = currentUser.role === "National Administrator";
   const [search, setSearch] = useState("");
   const [regionFilter, setRegionFilter] = useState("");
 
+  const activeRegionFilter = accessibleRegions.some(
+    (region) => region.id === regionFilter,
+  )
+    ? regionFilter
+    : "";
   const regionNameById = new Map(
     regions.map((region) => [region.id, region.name]),
   );
-  const filteredChurches = localChurches.filter((church) => {
+  const filteredChurches = accessibleChurches.filter((church) => {
     const regionName = regionNameById.get(church.regionId) ?? "";
     const matchesSearch = [
       church.name,
@@ -29,7 +42,8 @@ export default function ChurchesDirectory() {
       .join(" ")
       .toLocaleLowerCase()
       .includes(search.trim().toLocaleLowerCase());
-    const matchesRegion = !regionFilter || church.regionId === regionFilter;
+    const matchesRegion =
+      !activeRegionFilter || church.regionId === activeRegionFilter;
     return matchesSearch && matchesRegion;
   });
 
@@ -44,16 +58,20 @@ export default function ChurchesDirectory() {
             Local churches
           </h1>
           <p className="mt-2 text-sm leading-6 text-[#748078]">
-            Find and manage congregations and their regional assignments.
+            {canManageStructure
+              ? "Find and manage congregations and their regional assignments."
+              : "View the local churches in your authorised scope."}
           </p>
         </div>
-        <Link
-          className="inline-flex h-11 w-fit items-center justify-center gap-2 rounded-xl bg-[#28543e] px-4 text-sm font-medium text-white transition hover:bg-[#1f4533]"
-          href="/churches/new"
-        >
-          <Icon className="size-[17px]" name="plus" />
-          Add Local Church
-        </Link>
+        {canManageStructure && (
+          <Link
+            className="inline-flex h-11 w-fit items-center justify-center gap-2 rounded-xl bg-[#28543e] px-4 text-sm font-medium text-white transition hover:bg-[#1f4533]"
+            href="/churches/new"
+          >
+            <Icon className="size-[17px]" name="plus" />
+            Add Local Church
+          </Link>
+        )}
       </header>
 
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-[#e9e9dc] bg-[#fbfaf3] px-4 py-3 text-xs leading-5 text-[#77765f]">
@@ -87,10 +105,10 @@ export default function ChurchesDirectory() {
             <select
               className={fieldClassName}
               onChange={(event) => setRegionFilter(event.target.value)}
-              value={regionFilter}
+              value={activeRegionFilter}
             >
               <option value="">All regions</option>
-              {regions.map((region) => (
+              {accessibleRegions.map((region) => (
                 <option key={region.id} value={region.id}>
                   {region.name}
                 </option>
@@ -99,7 +117,7 @@ export default function ChurchesDirectory() {
           </label>
         </div>
         <p aria-live="polite" className="mt-4 border-t border-[#edf0ec] pt-3 text-xs text-[#7b877f]">
-          Showing {filteredChurches.length} of {localChurches.length} local
+          Showing {filteredChurches.length} of {accessibleChurches.length} local
           churches
         </p>
       </section>
@@ -154,13 +172,15 @@ export default function ChurchesDirectory() {
                         </a>
                       </td>
                       <td className="px-4 py-4">
-                        <Link
-                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#3d7054] transition hover:bg-[#edf3ed]"
-                          href={`/churches/${church.id}/edit`}
-                        >
-                          <Icon className="size-3.5" name="edit" />
-                          Edit
-                        </Link>
+                        {canManageStructure && (
+                          <Link
+                            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#3d7054] transition hover:bg-[#edf3ed]"
+                            href={`/churches/${church.id}/edit`}
+                          >
+                            <Icon className="size-3.5" name="edit" />
+                            Edit
+                          </Link>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -183,13 +203,15 @@ export default function ChurchesDirectory() {
                       {regionNameById.get(church.regionId) ?? "Unassigned"}
                     </p>
                   </div>
-                  <Link
-                    aria-label={`Edit ${church.name}`}
-                    className="rounded-lg p-2 text-[#3d7054] hover:bg-[#edf3ed]"
-                    href={`/churches/${church.id}/edit`}
-                  >
-                    <Icon className="size-4" name="edit" />
-                  </Link>
+                  {canManageStructure && (
+                    <Link
+                      aria-label={`Edit ${church.name}`}
+                      className="rounded-lg p-2 text-[#3d7054] hover:bg-[#edf3ed]"
+                      href={`/churches/${church.id}/edit`}
+                    >
+                      <Icon className="size-4" name="edit" />
+                    </Link>
+                  )}
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-[#edf0ec] pt-4">
                   {[

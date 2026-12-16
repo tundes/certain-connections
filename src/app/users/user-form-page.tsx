@@ -4,18 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
+  canManageUser,
+  getAssignableUserRoles,
   UserManagementError,
-  userRoles,
   useChurchNetwork,
   type UserRole,
 } from "../members/member-store";
 
 const fieldClassName =
   "h-11 w-full rounded-xl border border-[#e1e7e1] bg-white px-3 text-sm text-[#304137] outline-none transition placeholder:text-[#a0aaa3] focus:border-[#6c927a] focus:ring-2 focus:ring-[#dce9df]";
-
-function isUserRole(value: string): value is UserRole {
-  return userRoles.some((role) => role === value);
-}
 
 function getRoleScope(role: UserRole) {
   if (role === "National Administrator") return "all";
@@ -41,18 +38,66 @@ function getRoleDescription(role: UserRole) {
 
 export default function UserFormPage({ userId }: { userId?: string }) {
   const router = useRouter();
-  const { users, regions, localChurches, addUser, updateUser } =
+  const { users, regions, localChurches, currentUser, addUser, updateUser } =
     useChurchNetwork();
   const user = users.find((record) => record.id === userId);
   const isEditing = userId !== undefined;
+  const assignableRoles = getAssignableUserRoles(currentUser.role);
+  const canEditUser = Boolean(
+    user && canManageUser(currentUser, user, localChurches),
+  );
+  const hasRegionalScope =
+    currentUser.role === "Regional Overseer" ||
+    currentUser.role === "Regional Administrator";
+  const hasChurchScope =
+    currentUser.role === "Local Church Pastor" ||
+    currentUser.role === "Local Church Administrator";
+  const allowedRegions =
+    currentUser.role === "National Administrator"
+      ? regions
+      : hasRegionalScope && currentUser.regionId
+        ? regions.filter((region) => region.id === currentUser.regionId)
+        : [];
+  const allowedChurches =
+    currentUser.role === "National Administrator"
+      ? localChurches
+      : hasRegionalScope && currentUser.regionId
+        ? localChurches.filter(
+            (church) => church.regionId === currentUser.regionId,
+          )
+        : hasChurchScope && currentUser.churchId
+          ? localChurches.filter(
+              (church) => church.id === currentUser.churchId,
+            )
+          : [];
   const [name, setName] = useState(() => user?.name ?? "");
   const [email, setEmail] = useState(() => user?.email ?? "");
-  const [role, setRole] = useState<UserRole>(
-    () => user?.role ?? "National Administrator",
+  const [selectedRole, setSelectedRole] = useState<UserRole>(
+    () => user?.role ?? assignableRoles[0] ?? "Local Church Administrator",
   );
+  const role = assignableRoles.includes(selectedRole)
+    ? selectedRole
+    : assignableRoles[0] ?? "Local Church Administrator";
   const [regionId, setRegionId] = useState(() => user?.regionId ?? "");
   const [churchId, setChurchId] = useState(() => user?.churchId ?? "");
   const [error, setError] = useState("");
+
+  const assignedRegionId = allowedRegions.some(
+    (region) => region.id === regionId,
+  )
+    ? regionId
+    : currentUser.regionId &&
+        allowedRegions.some((region) => region.id === currentUser.regionId)
+      ? currentUser.regionId
+      : "";
+  const assignedChurchId = allowedChurches.some(
+    (church) => church.id === churchId,
+  )
+    ? churchId
+    : currentUser.churchId &&
+        allowedChurches.some((church) => church.id === currentUser.churchId)
+      ? currentUser.churchId
+      : "";
 
   if (isEditing && !user) {
     return (
@@ -75,16 +120,44 @@ export default function UserFormPage({ userId }: { userId?: string }) {
     );
   }
 
+  if (
+    (isEditing && !canEditUser) ||
+    (!isEditing && assignableRoles.length === 0)
+  ) {
+    return (
+      <main className="mx-auto max-w-[1480px] px-4 py-10 sm:px-7 lg:px-10">
+        <div className="rounded-2xl border border-[#e8ebe6] bg-white p-7">
+          <h1 className="text-xl font-semibold text-[#1c3025]">
+            User management unavailable
+          </h1>
+          <p className="mt-2 text-sm text-[#748078]">
+            You are not authorized to {isEditing ? "edit this user" : "create users"}.
+          </p>
+          <Link
+            className="mt-5 inline-flex text-sm font-medium text-[#3d7054] hover:text-[#234b37]"
+            href="/users"
+          >
+            Return to users
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   const scope = getRoleScope(role);
 
   function handleRoleChange(value: string) {
-    if (!isUserRole(value)) return;
-    const nextRole = value;
+    const nextRole = assignableRoles.find((option) => option === value);
+    if (!nextRole) return;
     if (getRoleScope(nextRole) !== getRoleScope(role)) {
-      setRegionId("");
-      setChurchId("");
+      setRegionId(
+        getRoleScope(nextRole) === "region" ? currentUser.regionId ?? "" : "",
+      );
+      setChurchId(
+        getRoleScope(nextRole) === "church" ? currentUser.churchId ?? "" : "",
+      );
     }
-    setRole(nextRole);
+    setSelectedRole(nextRole);
     setError("");
   }
 
@@ -94,8 +167,8 @@ export default function UserFormPage({ userId }: { userId?: string }) {
       name: name.trim(),
       email: email.trim(),
       role,
-      regionId: scope === "region" ? regionId : null,
-      churchId: scope === "church" ? churchId : null,
+      regionId: scope === "region" ? assignedRegionId : null,
+      churchId: scope === "church" ? assignedChurchId : null,
     };
 
     try {
@@ -133,8 +206,9 @@ export default function UserFormPage({ userId }: { userId?: string }) {
       </header>
 
       <div className="mb-5 max-w-2xl rounded-xl border border-[#e9e9dc] bg-[#fbfaf3] px-4 py-3 text-xs leading-5 text-[#77765f]">
-        Role preview guards are client-side only; there is no sign-in or
-        server-side permission enforcement in this version.
+        Sample user management enforces role hierarchy and assignment scope in
+        the app. Server-side enforcement will still be needed when
+        authentication is introduced.
       </div>
 
       <form
@@ -184,7 +258,7 @@ export default function UserFormPage({ userId }: { userId?: string }) {
               required
               value={role}
             >
-              {userRoles.map((option) => (
+              {assignableRoles.map((option) => (
                 <option key={option} value={option}>
                   {option}
                 </option>
@@ -200,13 +274,14 @@ export default function UserFormPage({ userId }: { userId?: string }) {
               <select
                 className={fieldClassName}
                 onChange={(event) => setRegionId(event.target.value)}
+                disabled={allowedRegions.length === 1}
                 required
-                value={regionId}
+                value={assignedRegionId}
               >
                 <option disabled value="">
                   Select region
                 </option>
-                {regions.map((region) => (
+                {allowedRegions.map((region) => (
                   <option key={region.id} value={region.id}>
                     {region.name}
                   </option>
@@ -225,12 +300,12 @@ export default function UserFormPage({ userId }: { userId?: string }) {
                 className={fieldClassName}
                 onChange={(event) => setChurchId(event.target.value)}
                 required
-                value={churchId}
+                value={assignedChurchId}
               >
                 <option disabled value="">
                   Select local church
                 </option>
-                {localChurches.map((church) => {
+                {allowedChurches.map((church) => {
                   const regionName = regions.find(
                     (region) => region.id === church.regionId,
                   )?.name;

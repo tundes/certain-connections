@@ -1,28 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Icon } from "../components/icons";
-import { useChurchNetwork } from "../members/member-store";
+import {
+  getMemberName,
+  getUserScope,
+  useChurchNetwork,
+} from "../members/member-store";
 
 const fieldClassName =
   "h-11 w-full rounded-xl border border-[#e1e7e1] bg-white px-3 text-sm text-[#304137] outline-none transition placeholder:text-[#a0aaa3] focus:border-[#6c927a] focus:ring-2 focus:ring-[#dce9df]";
 
 export default function RegionsDirectory() {
-  const { regions, localChurches } = useChurchNetwork();
+  const { regions, members, localChurches, currentUser } = useChurchNetwork();
+  function getOverseerName(overseerMemberId: string | null) {
+    const overseer = members.find(
+      (member) =>
+        member.id === overseerMemberId &&
+        member.churchRoles.includes("Regional Overseer"),
+    );
+    return overseer ? getMemberName(overseer) : "No Regional Overseer assigned";
+  }
+  const scope = getUserScope(currentUser, regions, localChurches);
+  const accessibleRegions = regions.filter((region) =>
+    scope.regionIds.includes(region.id),
+  );
+  const accessibleChurches = localChurches.filter((church) =>
+    scope.churchIds.includes(church.id),
+  );
+  const canManageStructure = currentUser.role === "National Administrator";
   const [search, setSearch] = useState("");
   const [churchFilter, setChurchFilter] = useState("");
 
-  const churchCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const church of localChurches) {
-      counts.set(church.regionId, (counts.get(church.regionId) ?? 0) + 1);
-    }
-    return counts;
-  }, [localChurches]);
+  const churchCounts = new Map<string, number>();
+  for (const church of accessibleChurches) {
+    churchCounts.set(
+      church.regionId,
+      (churchCounts.get(church.regionId) ?? 0) + 1,
+    );
+  }
 
-  const filteredRegions = regions.filter((region) => {
-    const matchesSearch = `${region.name} ${region.overseer}`
+  const filteredRegions = accessibleRegions.filter((region) => {
+    const matchesSearch =
+      `${region.name} ${getOverseerName(region.overseerMemberId)}`
       .toLocaleLowerCase()
       .includes(search.trim().toLocaleLowerCase());
     const count = churchCounts.get(region.id) ?? 0;
@@ -43,16 +64,20 @@ export default function RegionsDirectory() {
             Regions
           </h1>
           <p className="mt-2 text-sm leading-6 text-[#748078]">
-            Manage regional overseers and see the churches in each region.
+            {canManageStructure
+              ? "Manage regional overseers and see the churches in each region."
+              : `View your assigned region and its local churches.`}
           </p>
         </div>
-        <Link
-          className="inline-flex h-11 w-fit items-center justify-center gap-2 rounded-xl bg-[#28543e] px-4 text-sm font-medium text-white transition hover:bg-[#1f4533]"
-          href="/regions/new"
-        >
-          <Icon className="size-[17px]" name="plus" />
-          Add Region
-        </Link>
+        {canManageStructure && (
+          <Link
+            className="inline-flex h-11 w-fit items-center justify-center gap-2 rounded-xl bg-[#28543e] px-4 text-sm font-medium text-white transition hover:bg-[#1f4533]"
+            href="/regions/new"
+          >
+            <Icon className="size-[17px]" name="plus" />
+            Add Region
+          </Link>
+        )}
       </header>
 
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-[#e9e9dc] bg-[#fbfaf3] px-4 py-3 text-xs leading-5 text-[#77765f]">
@@ -93,7 +118,7 @@ export default function RegionsDirectory() {
           </label>
         </div>
         <p aria-live="polite" className="mt-4 border-t border-[#edf0ec] pt-3 text-xs text-[#7b877f]">
-          Showing {filteredRegions.length} of {regions.length} regions
+          Showing {filteredRegions.length} of {accessibleRegions.length} regions
         </p>
       </section>
 
@@ -123,7 +148,7 @@ export default function RegionsDirectory() {
                       {region.name}
                     </td>
                     <td className="px-5 py-4 text-sm text-[#68756d]">
-                      {region.overseer}
+                      {getOverseerName(region.overseerMemberId)}
                     </td>
                     <td className="px-5 py-4 text-sm text-[#68756d]">
                       {churchCounts.get(region.id) ?? 0}
@@ -136,12 +161,14 @@ export default function RegionsDirectory() {
                         >
                           View
                         </Link>
-                        <Link
-                          className="text-[#748078] hover:text-[#304137]"
-                          href={`/regions/${region.id}/edit`}
-                        >
-                          Edit
-                        </Link>
+                        {canManageStructure && (
+                          <Link
+                            className="text-[#748078] hover:text-[#304137]"
+                            href={`/regions/${region.id}/edit`}
+                          >
+                            Edit
+                          </Link>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -161,7 +188,7 @@ export default function RegionsDirectory() {
                       {region.name}
                     </h2>
                     <p className="mt-1 text-xs text-[#748078]">
-                      {region.overseer}
+                      {getOverseerName(region.overseerMemberId)}
                     </p>
                   </div>
                   <span className="rounded-full bg-[#edf3ed] px-2.5 py-1 text-xs font-medium text-[#3d7054]">
@@ -178,12 +205,14 @@ export default function RegionsDirectory() {
                   >
                     View details
                   </Link>
-                  <Link
-                    className="text-[#748078]"
-                    href={`/regions/${region.id}/edit`}
-                  >
-                    Edit region
-                  </Link>
+                  {canManageStructure && (
+                    <Link
+                      className="text-[#748078]"
+                      href={`/regions/${region.id}/edit`}
+                    >
+                      Edit region
+                    </Link>
+                  )}
                 </div>
               </article>
             ))}

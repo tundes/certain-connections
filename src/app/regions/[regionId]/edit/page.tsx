@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NationalAdminGuard } from "../../../components/national-admin-guard";
 import RegionFormPage from "../../region-form-page";
 
 export const metadata: Metadata = {
@@ -12,5 +13,9 @@ export default async function EditRegionPage({
   params: Promise<{ regionId: string }>;
 }) {
   const { regionId } = await params;
-  return <RegionFormPage regionId={regionId} />;
+  return (
+    <NationalAdminGuard>
+      <RegionFormPage regionId={regionId} />
+    </NationalAdminGuard>
+  );
 }

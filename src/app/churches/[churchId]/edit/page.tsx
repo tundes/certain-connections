@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NationalAdminGuard } from "../../../components/national-admin-guard";
 import ChurchFormPage from "../../church-form-page";
 
 export const metadata: Metadata = {
@@ -12,5 +13,9 @@ export default async function EditChurchPage({
   params: Promise<{ churchId: string }>;
 }) {
   const { churchId } = await params;
-  return <ChurchFormPage churchId={churchId} />;
+  return (
+    <NationalAdminGuard>
+      <ChurchFormPage churchId={churchId} />
+    </NationalAdminGuard>
+  );
 }

@@ -7,18 +7,24 @@ import {
   getUserScope,
   OutreachManagementError,
   useChurchNetwork,
+  churchPositionOptions,
   type Member,
   type MemberInput,
 } from "./member-store";
 
 type MemberFormValues = Omit<MemberInput, "churchRoles"> & {
-  churchRolesText: string;
+  churchPosition: string;
+  customChurchPosition: string;
 };
 
 const fieldClassName =
   "h-11 w-full rounded-xl border border-[#e1e7e1] bg-white px-3 text-sm text-[#304137] outline-none transition placeholder:text-[#a0aaa3] focus:border-[#6c927a] focus:ring-2 focus:ring-[#dce9df]";
 
 function getInitialValues(member?: Member): MemberFormValues {
+  const churchRoles = member?.churchRoles ?? [];
+  const isSingleListedPosition =
+    churchRoles.length === 1 &&
+    churchPositionOptions.some((position) => position === churchRoles[0]);
   return {
     firstName: member?.firstName ?? "",
     lastName: member?.lastName ?? "",
@@ -32,7 +38,12 @@ function getInitialValues(member?: Member): MemberFormValues {
     workStatus: member?.workStatus ?? "",
     region: member?.region ?? "",
     localChurch: member?.localChurch ?? "",
-    churchRolesText: member?.churchRoles.join(", ") ?? "",
+    churchPosition: isSingleListedPosition
+      ? churchRoles[0]
+      : churchRoles.length
+        ? "Other"
+        : "",
+    customChurchPosition: isSingleListedPosition ? "" : churchRoles.join(", "),
   };
 }
 
@@ -103,11 +114,16 @@ function MemberForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const { churchRolesText, ...memberFields } = values;
-    const churchRoles = churchRolesText
-      .split(/[,\n]/)
-      .map((role) => role.trim())
-      .filter(Boolean);
+    const { churchPosition, customChurchPosition, ...memberFields } = values;
+    const churchRoles =
+      churchPosition === "Other"
+        ? customChurchPosition
+            .split(/[,\n]/)
+            .map((role) => role.trim())
+            .filter(Boolean)
+        : churchPosition
+          ? [churchPosition]
+          : [];
     const message = onSave({ ...memberFields, churchRoles });
     if (message) {
       setError(message);
@@ -291,7 +307,7 @@ function MemberForm({
         </FormSection>
 
         <FormSection
-          description="Connect the member to a local congregation and church roles."
+          description="Connect the member to a local congregation and church position."
           number="04"
           title="Church information"
         >
@@ -332,20 +348,39 @@ function MemberForm({
                 ))}
               </select>
             </FieldLabel>
-            <FieldLabel label="Church positions / roles">
-              <textarea
-                className={`${fieldClassName} h-auto min-h-24 resize-y py-3`}
-                onChange={(event) =>
-                  updateField("churchRolesText", event.target.value)
-                }
-                placeholder="For example: Choir, Youth mentor"
-                rows={3}
-                value={values.churchRolesText}
-              />
-              <span className="block text-[11px] font-normal text-[#929b94]">
-                Separate multiple roles with commas.
-              </span>
+            <FieldLabel label="Church Position" required>
+              <select
+                className={fieldClassName}
+                onChange={(event) => {
+                  updateField("churchPosition", event.target.value);
+                  if (event.target.value !== "Other") {
+                    updateField("customChurchPosition", "");
+                  }
+                }}
+                required
+                value={values.churchPosition}
+              >
+                <option disabled value="">
+                  Select church position
+                </option>
+                {churchPositionOptions.map((position) => (
+                  <option key={position}>{position}</option>
+                ))}
+              </select>
             </FieldLabel>
+            {values.churchPosition === "Other" && (
+              <FieldLabel label="Custom church position" required>
+                <input
+                  className={fieldClassName}
+                  onChange={(event) =>
+                    updateField("customChurchPosition", event.target.value)
+                  }
+                  placeholder="Enter church position"
+                  required
+                  value={values.customChurchPosition}
+                />
+              </FieldLabel>
+            )}
           </div>
         </FormSection>
       </div>

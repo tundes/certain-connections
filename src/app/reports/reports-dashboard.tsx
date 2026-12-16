@@ -4,8 +4,11 @@ import { useState } from "react";
 import { Icon } from "../components/icons";
 import {
   userCanAccessLocation,
+  getMemberChurchPositions,
+  churchPositionOptions,
   useChurchNetwork,
   type Member,
+  type ChurchPosition,
 } from "../members/member-store";
 
 type CountRow = {
@@ -200,6 +203,7 @@ export default function ReportsDashboard() {
   const { members, regions, localChurches, currentUser } = useChurchNetwork();
   const [regionFilter, setRegionFilter] = useState("");
   const [churchFilter, setChurchFilter] = useState("");
+  const [positionFilter, setPositionFilter] = useState<ChurchPosition | "">("");
   const [datePreset, setDatePreset] =
     useState<DateRangePreset>("all-time");
   const [startDate, setStartDate] = useState("");
@@ -269,9 +273,17 @@ export default function ReportsDashboard() {
             item.regionId === region.id && item.name === member.localChurch,
         )
       : undefined;
+    if (!region) {
+        return isNationalAdministrator && Boolean(member.linkedUserId);
+    }
+    if (!church) {
+        return Boolean(
+          member.linkedUserId &&
+            (isNationalAdministrator || isRegionalUser) &&
+            allowedRegionIds.has(region.id),
+        );
+    }
     return Boolean(
-      region &&
-        church &&
         allowedRegionIds.has(region.id) &&
         allowedChurchIds.has(church.id) &&
         userCanAccessLocation(
@@ -283,10 +295,15 @@ export default function ReportsDashboard() {
         ),
     );
   });
+  const positionFilteredMembers = roleScopedMembers.filter(
+    (member) =>
+      !positionFilter ||
+      getMemberChurchPositions(member).includes(positionFilter),
+  );
   const hasInvalidDateRange = Boolean(
     startDate && endDate && startDate > endDate,
   );
-  const dateFilteredMembers = roleScopedMembers.filter(
+  const dateFilteredMembers = positionFilteredMembers.filter(
     (member) =>
       !hasInvalidDateRange &&
       (!startDate || member.joinedAt >= startDate) &&
@@ -300,9 +317,24 @@ export default function ReportsDashboard() {
             item.regionId === region.id && item.name === member.localChurch,
         )
       : undefined;
+    if (!region) {
+        return Boolean(
+          member.linkedUserId &&
+            isNationalAdministrator &&
+            !selectedRegionId &&
+            !selectedChurchId,
+        );
+    }
+    if (!church) {
+        return Boolean(
+          member.linkedUserId &&
+            (isNationalAdministrator || isRegionalUser) &&
+            allowedRegionIds.has(region.id) &&
+            (!selectedRegionId || region.id === selectedRegionId) &&
+            !selectedChurchId,
+        );
+    }
     return Boolean(
-      region &&
-        church &&
         (!selectedRegionId || region.id === selectedRegionId) &&
         (!selectedChurchId || church.id === selectedChurchId),
     );
@@ -370,6 +402,12 @@ export default function ReportsDashboard() {
     (member) => member.workArea,
     workAreaGroups,
   );
+  const churchPositionBreakdown = churchPositionOptions.map((position) => ({
+    label: position,
+    count: filteredMembers.filter((member) =>
+      getMemberChurchPositions(member).includes(position),
+    ).length,
+  }));
   const churchesRepresented = new Set(
     filteredMembers.map((member) => member.localChurch).filter(Boolean),
   ).size;
@@ -453,6 +491,7 @@ export default function ReportsDashboard() {
       ["Report", "Category", "Member count"],
       ["Filters", "Region", regionFilterLabel],
       ["Filters", "Local church", churchFilterLabel],
+      ["Filters", "Church position", positionFilter || "All positions"],
       [
         "Filters",
         "Date range preset",
@@ -474,6 +513,11 @@ export default function ReportsDashboard() {
       ...membersByRegion.map((row) => ["Members by region", row.label, row.count]),
       ...membersByChurch.map((row) => [
         "Members by local church",
+        row.label,
+        row.count,
+      ]),
+      ...churchPositionBreakdown.map((row) => [
+        "Members by church position",
         row.label,
         row.count,
       ]),
@@ -536,10 +580,10 @@ export default function ReportsDashboard() {
         <div
           className={`grid gap-3 sm:grid-cols-2 ${
             isNationalAdministrator
-              ? "xl:grid-cols-3"
+              ? "xl:grid-cols-4"
               : isRegionalUser
-                ? "xl:grid-cols-4"
-                : "xl:grid-cols-3"
+                ? "xl:grid-cols-5"
+                : "xl:grid-cols-4"
           }`}
         >
           {isNationalAdministrator && (
@@ -588,6 +632,27 @@ export default function ReportsDashboard() {
               </select>
             </label>
           )}
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
+              Church Position
+            </span>
+            <select
+              className={fieldClassName}
+              onChange={(event) => {
+                const value = event.target.value;
+                setPositionFilter(
+                  churchPositionOptions.find((position) => position === value) ??
+                    "",
+                );
+              }}
+              value={positionFilter}
+            >
+              <option value="">All positions</option>
+              {churchPositionOptions.map((position) => (
+                <option key={position}>{position}</option>
+              ))}
+            </select>
+          </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
               Date range
@@ -642,12 +707,14 @@ export default function ReportsDashboard() {
         )}
         {((isNationalAdministrator && (regionFilter || churchFilter)) ||
           (isRegionalUser && churchFilter) ||
+          positionFilter ||
           datePreset !== "all-time") && (
           <button
             className="mt-3 text-xs font-medium text-[#3c7054] transition hover:text-[#234b37]"
             onClick={() => {
               setRegionFilter("");
               setChurchFilter("");
+              setPositionFilter("");
               setDatePreset("all-time");
               setStartDate("");
               setEndDate("");
@@ -728,6 +795,10 @@ export default function ReportsDashboard() {
           <ReportChart
             title="Members by local church"
             rows={membersByChurch}
+          />
+          <ReportChart
+            title="Members by Church Position"
+            rows={churchPositionBreakdown}
           />
         </div>
       </section>

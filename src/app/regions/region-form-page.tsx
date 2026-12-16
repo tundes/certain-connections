@@ -3,19 +3,32 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { useChurchNetwork } from "../members/member-store";
+import {
+  getMemberName,
+  useChurchNetwork,
+} from "../members/member-store";
 
 const fieldClassName =
   "h-11 w-full rounded-xl border border-[#e1e7e1] bg-white px-3 text-sm text-[#304137] outline-none transition placeholder:text-[#a0aaa3] focus:border-[#6c927a] focus:ring-2 focus:ring-[#dce9df]";
 
 export default function RegionFormPage({ regionId }: { regionId?: string }) {
   const router = useRouter();
-  const { regions, addRegion, updateRegion } = useChurchNetwork();
+  const { regions, members, addRegion, updateRegion } = useChurchNetwork();
   const region = regions.find((record) => record.id === regionId);
   const isEditing = regionId !== undefined;
   const [name, setName] = useState(() => region?.name ?? "");
-  const [overseer, setOverseer] = useState(() => region?.overseer ?? "");
+  const [overseerMemberId, setOverseerMemberId] = useState(
+    () => region?.overseerMemberId ?? "",
+  );
   const [error, setError] = useState("");
+  const eligibleOverseers = members.filter((member) =>
+    member.churchRoles.includes("Regional Overseer"),
+  );
+  const selectedOverseerMemberId = eligibleOverseers.some(
+    (member) => member.id === overseerMemberId,
+  )
+    ? overseerMemberId
+    : "";
 
   if (isEditing && !region) {
     return (
@@ -41,9 +54,12 @@ export default function RegionFormPage({ regionId }: { regionId?: string }) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const normalizedName = name.trim();
-    const normalizedOverseer = overseer.trim();
-    if (!normalizedName || !normalizedOverseer) {
-      setError("Enter a region name and regional overseer.");
+    if (!normalizedName || !selectedOverseerMemberId) {
+      setError(
+        eligibleOverseers.length
+          ? "Enter a region name and select a Regional Overseer."
+          : "Add a member with the Church Position Regional Overseer before saving this region.",
+      );
       return;
     }
     const duplicate = regions.some(
@@ -56,7 +72,10 @@ export default function RegionFormPage({ regionId }: { regionId?: string }) {
       return;
     }
 
-    const input = { name: normalizedName, overseer: normalizedOverseer };
+    const input = {
+      name: normalizedName,
+      overseerMemberId: selectedOverseerMemberId,
+    };
     if (region) {
       updateRegion(region.id, input);
       router.push(`/regions/${region.id}`);
@@ -104,13 +123,33 @@ export default function RegionFormPage({ regionId }: { regionId?: string }) {
           </label>
           <label className="block space-y-1.5 text-xs font-medium text-[#58675e]">
             <span>Regional overseer<span className="ml-1 text-[#a75c4d]">*</span></span>
-            <input
-              autoComplete="name"
+            <select
               className={fieldClassName}
-              onChange={(event) => setOverseer(event.target.value)}
+              disabled={!eligibleOverseers.length}
+              onChange={(event) => {
+                setOverseerMemberId(event.target.value);
+                setError("");
+              }}
               required
-              value={overseer}
-            />
+              value={selectedOverseerMemberId}
+            >
+              <option value="">
+                {eligibleOverseers.length
+                  ? "Select a Regional Overseer"
+                  : "No eligible Regional Overseers"}
+              </option>
+              {eligibleOverseers.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {getMemberName(member)}
+                </option>
+              ))}
+            </select>
+            {!eligibleOverseers.length && (
+              <p className="text-xs font-normal text-[#879189]" role="status">
+                Add a member with the Church Position Regional Overseer in the
+                Members module before assigning this region.
+              </p>
+            )}
           </label>
           {error && (
             <p className="text-sm text-[#a34d3e]" role="alert">
@@ -127,6 +166,7 @@ export default function RegionFormPage({ regionId }: { regionId?: string }) {
           </Link>
           <button
             className="inline-flex h-10 items-center justify-center rounded-xl bg-[#28543e] px-5 text-sm font-medium text-white transition hover:bg-[#1f4533]"
+            disabled={!eligibleOverseers.length}
             type="submit"
           >
             Save region

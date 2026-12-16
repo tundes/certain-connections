@@ -5,11 +5,14 @@ import { useMemo, useState } from "react";
 import { Icon, type IconName } from "./components/icons";
 import {
   getUserScope,
+  getMemberChurchPositions,
+  churchPositionOptions,
   newcomerStages,
   useChurchNetwork,
   userCanAccessEvent,
   userCanAccessLocation,
   type Member,
+  type ChurchPosition,
   type Region,
   type LocalChurch,
 } from "./members/member-store";
@@ -437,6 +440,7 @@ export default function Home() {
   } = useChurchNetwork();
   const [regionFilter, setRegionFilter] = useState("");
   const [churchFilter, setChurchFilter] = useState("");
+  const [positionFilter, setPositionFilter] = useState<ChurchPosition | "">("");
   const [datePreset, setDatePreset] = useState<Preset>("all-time");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -506,11 +510,30 @@ export default function Home() {
 
   const scopedMembers = members.filter((member) => {
     const location = getMemberLocation(member, regions, localChurches);
+    if (location) {
+      return locationMatches(location.region.id, location.church.id);
+    }
+    if (!member.linkedUserId || activeChurchId) return false;
+    const memberRegion = regions.find(
+      (region) => region.name === member.region,
+    );
+    if (isNationalAdministrator) {
+      return (
+        !activeRegionId ||
+        memberRegion?.id === activeRegionId
+      );
+    }
     return Boolean(
-      location &&
-        locationMatches(location.region.id, location.church.id),
+      isRegionalUser &&
+        currentUser.regionId &&
+        memberRegion?.id === currentUser.regionId,
     );
   });
+  const positionFilteredMembers = scopedMembers.filter(
+    (member) =>
+      !positionFilter ||
+      getMemberChurchPositions(member).includes(positionFilter),
+  );
   const scopedNewcomers = newcomers.filter((newcomer) =>
     locationMatches(newcomer.regionId, newcomer.churchId),
   );
@@ -612,9 +635,9 @@ export default function Home() {
     }
     workerCounts.set(workerId, current);
   }
-  const workers = [...workerCounts.values()].sort(
-    (left, right) => right.assigned - left.assigned,
-  );
+  const workers = [...workerCounts.entries()]
+    .map(([id, worker]) => ({ id, ...worker }))
+    .sort((left, right) => right.assigned - left.assigned);
   const periodOutreach = outreachActivities.filter(
     (activity) =>
       !invalidDateRange &&
@@ -729,7 +752,7 @@ export default function Home() {
     );
 
   const minDateValues = [
-    ...scopedMembers.map((member) => member.joinedAt),
+    ...positionFilteredMembers.map((member) => member.joinedAt),
     ...scopedNewcomers.map((newcomer) => newcomer.firstVisitDate),
     ...periodOutreach.map((activity) => activity.activityDate),
     ...scopedFollowUps.map((followUp) => followUp.dueDate),
@@ -737,7 +760,7 @@ export default function Home() {
   const periodsResult = buildPeriods(minDateValues, startDate, endDate);
   const periods = periodsResult.periods;
   const monthly = periodsResult.monthly;
-  const periodMemberJoins = scopedMembers.filter(
+  const periodMemberJoins = positionFilteredMembers.filter(
     (member) =>
       !invalidDateRange &&
       isInDateRange(member.joinedAt, startDate, endDate),
@@ -775,7 +798,7 @@ export default function Home() {
       values: cumulativeMemberJoins,
     },
   ];
-  const memberDistribution = scopedMembers;
+  const memberDistribution = positionFilteredMembers;
   const membershipLocationRows: CountRow[] = isLocalChurchUser
     ? []
     : activeChurchId
@@ -812,6 +835,30 @@ export default function Home() {
             ).length,
           };
         });
+  if (activeRegionId && !activeChurchId) {
+    const regionName = regions.find(
+      (region) => region.id === activeRegionId,
+    )?.name;
+    const unassignedChurchMembers = memberDistribution.filter(
+      (member) => member.region === regionName && !member.localChurch,
+    ).length;
+    if (unassignedChurchMembers) {
+      membershipLocationRows.push({
+        label: "No local church assigned",
+        count: unassignedChurchMembers,
+      });
+    }
+  } else if (!activeRegionId) {
+    const unassignedRegionMembers = memberDistribution.filter(
+      (member) => !member.region,
+    ).length;
+    if (unassignedRegionMembers) {
+      membershipLocationRows.push({
+        label: "No region assigned",
+        count: unassignedRegionMembers,
+      });
+    }
+  }
   const membershipLocationTitle = activeRegionId
     ? "Members by local church"
     : "Members by region";
@@ -830,8 +877,14 @@ export default function Home() {
     (member) => member.maritalStatus,
     maritalGroups,
   );
-  const growthRate = scopedMembers.length
-    ? ((periodMemberJoins.length / scopedMembers.length) * 100).toFixed(1)
+  const positionRows: CountRow[] = churchPositionOptions.map((position) => ({
+    label: position,
+    count: memberDistribution.filter((member) =>
+      getMemberChurchPositions(member).includes(position),
+    ).length,
+  }));
+  const growthRate = positionFilteredMembers.length
+    ? ((periodMemberJoins.length / positionFilteredMembers.length) * 100).toFixed(1)
     : "0.0";
   const conversionRate = validEventRegistrations.length
     ? Math.round(
@@ -907,7 +960,7 @@ export default function Home() {
         : []),
     {
       label: "Total registered members",
-      value: scopedMembers.length.toLocaleString(),
+      value: positionFilteredMembers.length.toLocaleString(),
       note: "Current roster in this scope",
       icon: "members",
       accent: "bg-[#eaf2ec] text-[#3a705b]",
@@ -997,7 +1050,7 @@ export default function Home() {
         aria-label="Dashboard filters"
         className="mb-5 rounded-2xl border border-[#e8ebe6] bg-white p-4 shadow-[0_2px_8px_rgba(27,48,37,0.025)] sm:p-5"
       >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {isNationalAdministrator && (
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
@@ -1048,6 +1101,27 @@ export default function Home() {
               </select>
             </label>
           )}
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
+              Church Position
+            </span>
+            <select
+              className="h-11 w-full rounded-xl border border-[#e1e7e1] bg-white px-3 text-sm text-[#304137] outline-none focus:border-[#6c927a] focus:ring-2 focus:ring-[#dce9df]"
+              onChange={(event) => {
+                const value = event.target.value;
+                setPositionFilter(
+                  churchPositionOptions.find((position) => position === value) ??
+                    "",
+                );
+              }}
+              value={positionFilter}
+            >
+              <option value="">All positions</option>
+              {churchPositionOptions.map((position) => (
+                <option key={position}>{position}</option>
+              ))}
+            </select>
+          </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
               Date range
@@ -1173,6 +1247,11 @@ export default function Home() {
             title="Member marital status"
             unit="members"
           />
+          <BarChart
+            rows={positionRows}
+            title="Members by church position"
+            unit="members"
+          />
         </div>
       </section>
 
@@ -1239,7 +1318,7 @@ export default function Home() {
                 workers.map((worker) => (
                   <div
                     className="grid grid-cols-[minmax(100px,1fr)_repeat(3,auto)] items-center gap-3 rounded-lg bg-[#f7f8f6] px-3 py-2.5 text-xs"
-                    key={worker.name}
+                    key={worker.id}
                   >
                     <span className="truncate font-medium text-[#43534a]">
                       {worker.name}

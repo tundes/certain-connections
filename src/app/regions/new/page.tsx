@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NationalAdminGuard } from "../../components/national-admin-guard";
 import RegionFormPage from "../region-form-page";
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function NewRegionPage() {
-  return <RegionFormPage />;
+  return (
+    <NationalAdminGuard>
+      <RegionFormPage />
+    </NationalAdminGuard>
+  );
 }

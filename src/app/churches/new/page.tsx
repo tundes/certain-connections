@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NationalAdminGuard } from "../../components/national-admin-guard";
 import ChurchFormPage from "../church-form-page";
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function NewChurchPage() {
-  return <ChurchFormPage />;
+  return (
+    <NationalAdminGuard>
+      <ChurchFormPage />
+    </NationalAdminGuard>
+  );
 }

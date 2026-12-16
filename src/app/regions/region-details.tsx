@@ -1,24 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useChurchNetwork } from "../members/member-store";
+import {
+  getMemberName,
+  getUserScope,
+  useChurchNetwork,
+} from "../members/member-store";
 
 export default function RegionDetails({ regionId }: { regionId: string }) {
-  const { regions, localChurches } = useChurchNetwork();
+  const { regions, members, localChurches, currentUser } = useChurchNetwork();
+  const scope = getUserScope(currentUser, regions, localChurches);
   const region = regions.find((record) => record.id === regionId);
+  const overseer = members.find(
+    (member) =>
+      member.id === region?.overseerMemberId &&
+      member.churchRoles.includes("Regional Overseer"),
+  );
+  const canManageStructure = currentUser.role === "National Administrator";
+  const hasRegionAccess = scope.regionIds.includes(regionId);
   const churches = localChurches.filter(
-    (church) => church.regionId === regionId,
+    (church) =>
+      church.regionId === regionId && scope.churchIds.includes(church.id),
   );
 
-  if (!region) {
+  if (!region || !hasRegionAccess) {
     return (
       <main className="mx-auto max-w-[1480px] px-4 py-10 sm:px-7 lg:px-10">
         <div className="rounded-2xl border border-[#e8ebe6] bg-white p-7">
           <h1 className="text-xl font-semibold text-[#1c3025]">
-            Region not found
+            Region unavailable
           </h1>
           <p className="mt-2 text-sm text-[#748078]">
-            This sample region may have been cleared by a page refresh.
+            This region is unavailable in the selected user&apos;s authorised scope.
           </p>
           <Link
             className="mt-5 inline-flex text-sm font-medium text-[#3d7054] hover:text-[#234b37]"
@@ -46,15 +59,18 @@ export default function RegionDetails({ regionId }: { regionId: string }) {
             {region.name}
           </h1>
           <p className="mt-2 text-sm leading-6 text-[#748078]">
-            Regional overseer: {region.overseer}
+            Regional overseer:{" "}
+            {overseer ? getMemberName(overseer) : "No Regional Overseer assigned"}
           </p>
         </div>
-        <Link
-          className="inline-flex h-10 w-fit items-center justify-center rounded-xl border border-[#dfe5de] bg-white px-4 text-sm font-medium text-[#3d5d49] transition hover:bg-[#f5f7f3]"
-          href={`/regions/${region.id}/edit`}
-        >
-          Edit region
-        </Link>
+        {canManageStructure && (
+          <Link
+            className="inline-flex h-10 w-fit items-center justify-center rounded-xl border border-[#dfe5de] bg-white px-4 text-sm font-medium text-[#3d5d49] transition hover:bg-[#f5f7f3]"
+            href={`/regions/${region.id}/edit`}
+          >
+            Edit region
+          </Link>
+        )}
       </header>
 
       <section
@@ -74,12 +90,14 @@ export default function RegionDetails({ regionId }: { regionId: string }) {
               this region
             </p>
           </div>
-          <Link
-            className="inline-flex h-9 w-fit items-center justify-center gap-1.5 rounded-lg bg-[#edf3ed] px-3 text-xs font-medium text-[#3d7054] transition hover:bg-[#e1ece2]"
-            href="/churches/new"
-          >
-            Add local church
-          </Link>
+          {canManageStructure && (
+            <Link
+              className="inline-flex h-9 w-fit items-center justify-center gap-1.5 rounded-lg bg-[#edf3ed] px-3 text-xs font-medium text-[#3d7054] transition hover:bg-[#e1ece2]"
+              href="/churches/new"
+            >
+              Add local church
+            </Link>
+          )}
         </div>
         {churches.length ? (
           <ul className="divide-y divide-[#edf0ec]">
@@ -97,12 +115,14 @@ export default function RegionDetails({ regionId }: { regionId: string }) {
                     {church.address}
                   </p>
                 </div>
-                <Link
-                  className="text-xs font-medium text-[#3d7054] hover:text-[#234b37]"
-                  href={`/churches/${church.id}/edit`}
-                >
-                  Edit church
-                </Link>
+                {canManageStructure && (
+                  <Link
+                    className="text-xs font-medium text-[#3d7054] hover:text-[#234b37]"
+                    href={`/churches/${church.id}/edit`}
+                  >
+                    Edit church
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

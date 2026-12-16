@@ -1,9 +1,19 @@
-import { NationalAdminGuard } from "../components/national-admin-guard";
+import { RoleAccessGuard } from "../components/national-admin-guard";
 
 export default function RegionsLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <NationalAdminGuard>{children}</NationalAdminGuard>;
+  return (
+    <RoleAccessGuard
+      allowedRoles={[
+        "National Administrator",
+        "Regional Overseer",
+        "Regional Administrator",
+      ]}
+    >
+      {children}
+    </RoleAccessGuard>
+  );
 }

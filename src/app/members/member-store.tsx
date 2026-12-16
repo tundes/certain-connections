@@ -10,6 +10,7 @@ import { regionalBranchSeeds } from "./regional-branch-seeds";
 
 export type Member = {
   id: string;
+  linkedUserId?: string;
   joinedAt: string;
   recordStatus: "newcomer" | "member";
   firstName: string;
@@ -27,7 +28,45 @@ export type Member = {
   churchRoles: string[];
 };
 
-export type MemberInput = Omit<Member, "id" | "joinedAt" | "recordStatus">;
+export type MemberInput = Omit<
+  Member,
+  "id" | "joinedAt" | "recordStatus" | "linkedUserId"
+>;
+
+export const churchPositionOptions = [
+  "Regional Overseer",
+  "Area Leader",
+  "Women Representative",
+  "Youth Leader",
+  "Young Adult Leader",
+  "Choir Member",
+  "Choir Leader",
+  "District Pastor",
+  "Usher",
+  "Other",
+] as const;
+
+export type ChurchPosition = (typeof churchPositionOptions)[number];
+
+export function getMemberChurchPositions(
+  member: Pick<Member, "churchRoles">,
+): ChurchPosition[] {
+  const positions = new Set<ChurchPosition>();
+  for (const role of member.churchRoles) {
+    const normalizedRole = role.trim();
+    if (!normalizedRole) continue;
+    if (normalizedRole === "Other") {
+      positions.add("Other");
+    } else if (
+      churchPositionOptions.some((position) => position === normalizedRole)
+    ) {
+      positions.add(normalizedRole as ChurchPosition);
+    } else {
+      positions.add("Other");
+    }
+  }
+  return churchPositionOptions.filter((position) => positions.has(position));
+}
 
 export type FamilyRelationshipType = "spouse" | "parent" | "child" | "other";
 
@@ -280,7 +319,7 @@ export class OutreachManagementError extends Error {
 export type Region = {
   id: string;
   name: string;
-  overseer: string;
+  overseerMemberId: string | null;
 };
 
 export type RegionInput = Omit<Region, "id">;
@@ -330,6 +369,57 @@ export function getUserScope(
     regionIds: church ? [church.regionId] : [],
     churchIds: church ? [church.id] : [],
   };
+}
+
+const userRoleHierarchy: Record<UserRole, number> = {
+  "National Administrator": 5,
+  "Regional Overseer": 4,
+  "Regional Administrator": 3,
+  "Local Church Pastor": 2,
+  "Local Church Administrator": 1,
+};
+
+export function getAssignableUserRoles(role: UserRole) {
+  return userRoles.filter(
+    (candidate) => userRoleHierarchy[candidate] < userRoleHierarchy[role],
+  );
+}
+
+export function isUserWithinManagementScope(
+  administrator: AppUser,
+  target: AppUser,
+  localChurches: LocalChurch[],
+) {
+  if (administrator.role === "National Administrator") return true;
+  const targetRegionId =
+    target.regionId ??
+    localChurches.find((church) => church.id === target.churchId)?.regionId;
+  if (
+    administrator.role === "Regional Overseer" ||
+    administrator.role === "Regional Administrator"
+  ) {
+    return Boolean(
+      administrator.regionId && targetRegionId === administrator.regionId,
+    );
+  }
+  return Boolean(
+    (administrator.role === "Local Church Pastor" ||
+      administrator.role === "Local Church Administrator") &&
+      administrator.churchId &&
+      target.churchId === administrator.churchId,
+  );
+}
+
+export function canManageUser(
+  administrator: AppUser,
+  target: AppUser,
+  localChurches: LocalChurch[],
+) {
+  return (
+    target.id !== administrator.id &&
+    getAssignableUserRoles(administrator.role).includes(target.role) &&
+    isUserWithinManagementScope(administrator, target, localChurches)
+  );
 }
 
 export function userCanAccessLocation(
@@ -401,13 +491,13 @@ export function canApproveMembership(
 }
 
 const sampleRegions: Region[] = [
-  { id: "region-buckinghamshire", name: "Buckinghamshire", overseer: "Pastor Grace Thompson" },
-  { id: "region-borough", name: "Borough", overseer: "Pastor Daniel Mensah" },
-  { id: "region-bristol", name: "Bristol", overseer: "Pastor Andrew Clarke" },
-  { id: "region-dulwich", name: "Dulwich", overseer: "Pastor Naomi Ellis" },
-  { id: "region-kent", name: "Kent", overseer: "Pastor James Okoro" },
-  { id: "region-plaistow", name: "Plaistow", overseer: "Pastor Lydia Morgan" },
-  { id: "region-yorkshire", name: "Yorkshire", overseer: "Pastor Michael Adeyemi" },
+  { id: "region-buckinghamshire", name: "Buckinghamshire", overseerMemberId: null },
+  { id: "region-borough", name: "Borough", overseerMemberId: null },
+  { id: "region-bristol", name: "Bristol", overseerMemberId: null },
+  { id: "region-dulwich", name: "Dulwich", overseerMemberId: null },
+  { id: "region-kent", name: "Kent", overseerMemberId: null },
+  { id: "region-plaistow", name: "Plaistow", overseerMemberId: "USER-user-2" },
+  { id: "region-yorkshire", name: "Yorkshire", overseerMemberId: null },
 ];
 
 function normalizeSeedName(value: string) {
@@ -427,7 +517,7 @@ for (const branch of regionalBranchSeeds) {
     sampleRegions.push({
       id: `region-${createSeedId(branch.region)}`,
       name: branch.region,
-      overseer: "",
+      overseerMemberId: null,
     });
   }
 }
@@ -523,8 +613,8 @@ const sampleUsers: AppUser[] = [
   },
   {
     id: "user-2",
-    name: "Lydia Morgan",
-    email: "lydia.morgan@example.org",
+    name: "Paul Akowe",
+    email: "paul.akowe@example.org",
     role: "Regional Overseer",
     regionId: "region-plaistow",
     churchId: null,
@@ -537,24 +627,6 @@ const sampleUsers: AppUser[] = [
     role: "Regional Administrator",
     regionId: "region-buckinghamshire",
     churchId: null,
-    active: true,
-  },
-  {
-    id: "user-4",
-    name: "Elias Haddad",
-    email: "elias.haddad.user@example.org",
-    role: "Local Church Pastor",
-    regionId: null,
-    churchId: "church-eastgate",
-    active: true,
-  },
-  {
-    id: "user-5",
-    name: "Samuel Ndlovu",
-    email: "samuel.ndlovu.user@example.org",
-    role: "Local Church Administrator",
-    regionId: null,
-    churchId: "church-northside",
     active: true,
   },
   {
@@ -607,7 +679,7 @@ const sampleMembers: Member[] = [
     maritalStatus: "Married",
     address: "14 Cedar Lane, Central City",
     email: "amara.okafor@example.org",
-    telephone: "+1 (202) 555-0101",
+    telephone: "+44 7700 900301",
     workArea: "Education",
     workStatus: "Employed",
     region: "Buckinghamshire",
@@ -625,7 +697,7 @@ const sampleMembers: Member[] = [
     maritalStatus: "Married",
     address: "82 Willow Street, Central City",
     email: "daniel.brooks@example.org",
-    telephone: "+1 (202) 555-0102",
+    telephone: "+44 7700 900302",
     workArea: "Business",
     workStatus: "Self-employed",
     region: "Borough",
@@ -643,7 +715,7 @@ const sampleMembers: Member[] = [
     maritalStatus: "Single",
     address: "25 Orchard Road, Central City",
     email: "sofia.martinez@example.org",
-    telephone: "+1 (202) 555-0103",
+    telephone: "+44 7700 900303",
     workArea: "Healthcare",
     workStatus: "Employed",
     region: "Bristol",
@@ -661,7 +733,7 @@ const sampleMembers: Member[] = [
     maritalStatus: "Married",
     address: "6 Harbor View, Coastal City",
     email: "kwame.mensah@example.org",
-    telephone: "+1 (202) 555-0104",
+    telephone: "+234 803 555 0104",
     workArea: "IT",
     workStatus: "Employed",
     region: "Dulwich",
@@ -679,7 +751,7 @@ const sampleMembers: Member[] = [
     maritalStatus: "Single",
     address: "41 Riverside Walk, Coastal City",
     email: "naomi.patel@example.org",
-    telephone: "+1 (202) 555-0105",
+    telephone: "+44 7700 900305",
     workArea: "Healthcare",
     workStatus: "Employed",
     region: "Kent",
@@ -697,7 +769,7 @@ const sampleMembers: Member[] = [
     maritalStatus: "Widowed",
     address: "9 Eastgate Avenue, Eastern City",
     email: "elias.haddad@example.org",
-    telephone: "+1 (202) 555-0106",
+    telephone: "+234 806 555 0106",
     workArea: "Business",
     workStatus: "Retired",
     region: "Plaistow",
@@ -715,7 +787,7 @@ const sampleMembers: Member[] = [
     maritalStatus: "Single",
     address: "17 Olive Grove, Eastern City",
     email: "miriam.chen@example.org",
-    telephone: "+1 (202) 555-0107",
+    telephone: "+233 24 555 0107",
     workArea: "Education",
     workStatus: "Student",
     region: "Yorkshire",
@@ -733,7 +805,7 @@ const sampleMembers: Member[] = [
     maritalStatus: "Divorced",
     address: "33 Cedar Grove, Northern City",
     email: "samuel.ndlovu@example.org",
-    telephone: "+1 (202) 555-0108",
+    telephone: "+254 712 345 108",
     workArea: "Other",
     workStatus: "Unemployed",
     region: "Yorkshire",
@@ -1297,6 +1369,117 @@ const sampleEventRegistrations: EventRegistration[] = [
   },
 ];
 
+function getUserNameParts(name: string) {
+  const [firstName = "", ...lastNameParts] = name.trim().split(/\s+/);
+  return { firstName, lastName: lastNameParts.join(" ") };
+}
+
+function createUserMember(
+  user: AppUser,
+  regions: Region[],
+  localChurches: LocalChurch[],
+): Member {
+  const church = localChurches.find((item) => item.id === user.churchId);
+  const regionId = user.regionId ?? church?.regionId;
+  const region = regions.find((item) => item.id === regionId);
+  const { firstName, lastName } = getUserNameParts(user.name);
+  return {
+    id: `USER-${user.id}`,
+    linkedUserId: user.id,
+    joinedAt: "",
+    recordStatus: "member",
+    firstName,
+    lastName,
+    dateOfBirth: "",
+    gender: "",
+    maritalStatus: "",
+    address: "",
+    email: user.email,
+    telephone: "",
+    workArea: "",
+    workStatus: "",
+    region: region?.name ?? "",
+    localChurch: church?.name ?? "",
+    churchRoles:
+      user.role === "Regional Overseer" ? ["Regional Overseer"] : [],
+  };
+}
+
+function applyUserToMember(
+  member: Member,
+  user: AppUser,
+  regions: Region[],
+  localChurches: LocalChurch[],
+): Member {
+  const church = localChurches.find((item) => item.id === user.churchId);
+  const regionId = user.regionId ?? church?.regionId;
+  const region = regions.find((item) => item.id === regionId);
+  const { firstName, lastName } = getUserNameParts(user.name);
+  if (!member.id.startsWith("USER-")) {
+    return { ...member, linkedUserId: user.id };
+  }
+  return {
+    ...member,
+    linkedUserId: user.id,
+    firstName,
+    lastName,
+    email: user.email,
+    region: region?.name ?? "",
+    localChurch: church?.name ?? "",
+  };
+}
+
+function upsertUserMember(
+  people: Member[],
+  user: AppUser,
+  regions: Region[],
+  localChurches: LocalChurch[],
+  options: { matchByName?: boolean; previousEmail?: string } = {},
+) {
+  const previousEmails = new Set(
+    [user.email, options.previousEmail]
+      .filter((email): email is string => Boolean(email))
+      .map((email) => email.toLocaleLowerCase()),
+  );
+  const normalizedName = normalizeSeedName(user.name);
+  const existingIndex = people.findIndex((person) => {
+    if (person.recordStatus !== "member") return false;
+    if (person.linkedUserId === user.id) return true;
+    if (person.linkedUserId) return false;
+    const sameEmail = previousEmails.has(person.email.toLocaleLowerCase());
+    const sameName =
+      options.matchByName &&
+      normalizeSeedName(`${person.firstName} ${person.lastName}`) ===
+        normalizedName;
+    return sameEmail || sameName;
+  });
+
+  if (existingIndex < 0) {
+    return [...people, createUserMember(user, regions, localChurches)];
+  }
+
+  return people.map((person, index) =>
+    index === existingIndex
+      ? applyUserToMember(person, user, regions, localChurches)
+      : person,
+  );
+}
+
+function seedUserMembers(
+  people: Member[],
+  users: AppUser[],
+  regions: Region[],
+  localChurches: LocalChurch[],
+) {
+  return users.reduce(
+    (currentPeople, user) =>
+      upsertUserMember(currentPeople, user, regions, localChurches, {
+        matchByName: true,
+      }),
+    people,
+  );
+}
+
 type MemberStoreValue = {
   people: Member[];
   members: Member[];
@@ -1379,11 +1562,14 @@ type MemberStoreValue = {
 const MemberStoreContext = createContext<MemberStoreValue | null>(null);
 
 export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
-  const [people, setPeople] = useState<Member[]>([
-    ...sampleMembers,
-    ...samplePastorMembers,
-    ...sampleNewcomerPeople,
-  ]);
+  const [people, setPeople] = useState<Member[]>(() =>
+    seedUserMembers(
+      [...sampleMembers, ...samplePastorMembers, ...sampleNewcomerPeople],
+      sampleUsers,
+      sampleRegions,
+      sampleChurches,
+    ),
+  );
   const [familyRelationships, setFamilyRelationships] = useState<
     FamilyRelationship[]
   >([]);
@@ -1442,16 +1628,22 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
         (church) =>
           church.name === person.localChurch && church.regionId === regionId,
       )?.id;
-    return Boolean(
-      regionId &&
-        churchId &&
-        userCanAccessLocation(
+    if (regionId && churchId) {
+      return userCanAccessLocation(
           currentUser,
           regionId,
           churchId,
           regions,
           localChurches,
-        ),
+        );
+    }
+    if (!person.linkedUserId) return false;
+    if (currentUser.role === "National Administrator") return true;
+    return Boolean(
+      (currentUser.role === "Regional Overseer" ||
+        currentUser.role === "Regional Administrator") &&
+        currentUser.regionId &&
+        regionId === currentUser.regionId,
     );
   });
   const members = visiblePeople.filter(
@@ -2380,6 +2572,7 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
               id,
               joinedAt: person.joinedAt,
               recordStatus: person.recordStatus,
+              linkedUserId: person.linkedUserId,
             }
           : person,
       ),
@@ -3159,6 +3352,16 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
     if (!userRoles.includes(input.role)) {
       throw new UserManagementError("Choose a valid user role.");
     }
+    if (!getAssignableUserRoles(currentUser.role).includes(input.role)) {
+      throw new UserManagementError(
+        "You are not authorized to assign this user role.",
+      );
+    }
+    if (excludedId === currentUser.id) {
+      throw new UserManagementError(
+        "You cannot change your own user permissions.",
+      );
+    }
     if (
       users.some(
         (user) =>
@@ -3197,18 +3400,57 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
           "Assign regional users to one existing region only.",
         );
       }
+      if (
+        currentUser.role !== "National Administrator" &&
+        input.regionId !== currentUser.regionId
+      ) {
+        throw new UserManagementError(
+          "You can only assign regional users to your own region.",
+        );
+      }
       return;
     }
 
+    const assignedChurch = localChurches.find(
+      (church) => church.id === input.churchId,
+    );
     if (
       isChurchRole &&
-      (!input.churchId ||
-        !localChurches.some((church) => church.id === input.churchId) ||
-        input.regionId)
+      (!assignedChurch || input.regionId)
     ) {
       throw new UserManagementError(
         "Assign local church users to one existing church only.",
       );
+    }
+    if (isChurchRole && currentUser.role !== "National Administrator") {
+      if (
+        (currentUser.role === "Regional Overseer" ||
+          currentUser.role === "Regional Administrator") &&
+        assignedChurch?.regionId !== currentUser.regionId
+      ) {
+        throw new UserManagementError(
+          "You can only assign users to churches in your region.",
+        );
+      }
+      if (
+        (currentUser.role === "Local Church Pastor" ||
+          currentUser.role === "Local Church Administrator") &&
+        input.churchId !== currentUser.churchId
+      ) {
+        throw new UserManagementError(
+          "You can only assign users to your own local church.",
+        );
+      }
+      if (
+        currentUser.role !== "Regional Overseer" &&
+        currentUser.role !== "Regional Administrator" &&
+        currentUser.role !== "Local Church Pastor" &&
+        currentUser.role !== "Local Church Administrator"
+      ) {
+        throw new UserManagementError(
+          "You are not authorized to assign users to this church.",
+        );
+      }
     }
   }
 
@@ -3222,37 +3464,51 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
       active: true,
     };
     setUsers((current) => [...current, user]);
+    setPeople((current) =>
+      upsertUserMember(current, user, regions, localChurches),
+    );
     setNextUserNumber((current) => current + 1);
     return user;
   }
 
   function updateUser(id: string, input: AppUserInput) {
-    if (!users.some((user) => user.id === id)) {
+    const existing = users.find((user) => user.id === id);
+    if (!existing) {
       throw new UserManagementError("This user could not be found.");
     }
+    if (!canManageUser(currentUser, existing, localChurches)) {
+      throw new UserManagementError(
+        "You are not authorized to edit this user.",
+      );
+    }
     validateUserInput(input, id);
+    const updatedUser: AppUser = {
+      ...input,
+      name: input.name.trim(),
+      email: input.email.trim(),
+      id,
+      active: existing.active,
+    };
     setUsers((current) =>
       current.map((user) =>
-        user.id === id
-          ? {
-              ...input,
-              name: input.name.trim(),
-              email: input.email.trim(),
-              id,
-              active: user.active,
-            }
-          : user,
+        user.id === id ? updatedUser : user,
       ),
+    );
+    setPeople((current) =>
+      upsertUserMember(current, updatedUser, regions, localChurches, {
+        previousEmail: existing.email,
+      }),
     );
   }
 
   function deactivateUser(id: string) {
-    if (!users.some((user) => user.id === id)) {
+    const existing = users.find((user) => user.id === id);
+    if (!existing) {
       throw new UserManagementError("This user could not be found.");
     }
-    if (id === currentUserId) {
+    if (!canManageUser(currentUser, existing, localChurches)) {
       throw new UserManagementError(
-        "Switch the demo role before deactivating the selected user.",
+        "You are not authorized to deactivate this user.",
       );
     }
     setUsers((current) =>
@@ -3261,8 +3517,14 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
   }
 
   function reactivateUser(id: string) {
-    if (!users.some((user) => user.id === id)) {
+    const existing = users.find((user) => user.id === id);
+    if (!existing) {
       throw new UserManagementError("This user could not be found.");
+    }
+    if (!canManageUser(currentUser, existing, localChurches)) {
+      throw new UserManagementError(
+        "You are not authorized to reactivate this user.",
+      );
     }
     setUsers((current) =>
       current.map((user) => (user.id === id ? { ...user, active: true } : user)),
@@ -3270,6 +3532,17 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
   }
 
   function addRegion(input: RegionInput) {
+    const overseer = people.find(
+      (person) =>
+        person.id === input.overseerMemberId &&
+        person.recordStatus === "member" &&
+        person.churchRoles.includes("Regional Overseer"),
+    );
+    if (!overseer) {
+      throw new Error(
+        "Choose an existing member whose Church Position is Regional Overseer.",
+      );
+    }
     const region = { ...input, id: `region-${nextRegionNumber}` };
     setRegions((current) => [...current, region]);
     setNextRegionNumber((current) => current + 1);
@@ -3279,6 +3552,17 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
   function updateRegion(id: string, input: RegionInput) {
     const region = regions.find((record) => record.id === id);
     if (!region) throw new Error(`Region ${id} was not found.`);
+    const overseer = people.find(
+      (person) =>
+        person.id === input.overseerMemberId &&
+        person.recordStatus === "member" &&
+        person.churchRoles.includes("Regional Overseer"),
+    );
+    if (!overseer) {
+      throw new Error(
+        "Choose an existing member whose Church Position is Regional Overseer.",
+      );
+    }
 
     setRegions((current) =>
       current.map((record) => (record.id === id ? { ...input, id } : record)),

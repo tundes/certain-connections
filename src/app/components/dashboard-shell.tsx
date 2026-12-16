@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./icons";
-import { useChurchNetwork } from "../members/member-store";
+import {
+  useChurchNetwork,
+  type AppUser,
+  type LocalChurch,
+  type Region,
+  userRoles,
+} from "../members/member-store";
 
 const navigationItems: {
   label: string;
@@ -26,11 +32,12 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
   const { currentUser } = useChurchNetwork();
   const visibleNavigationItems = navigationItems.filter((item) => {
-    if (
-      ["/regions", "/churches", "/users"].includes(item.href) &&
-      currentUser.role !== "National Administrator"
-    ) {
-      return false;
+    if (item.href === "/regions") {
+      return [
+        "National Administrator",
+        "Regional Overseer",
+        "Regional Administrator",
+      ].includes(currentUser.role);
     }
     return true;
   });
@@ -75,24 +82,64 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
   );
 }
 
+function getAssignmentLabel(
+  user: AppUser,
+  regions: Region[],
+  localChurches: LocalChurch[],
+) {
+  if (user.role === "National Administrator") {
+    return "All regions · All churches";
+  }
+  const church = localChurches.find((item) => item.id === user.churchId);
+  const regionId = user.regionId ?? church?.regionId;
+  const regionName =
+    regions.find((region) => region.id === regionId)?.name ?? "Unassigned region";
+  const churchName = church?.name ?? "All churches";
+  return `Region: ${regionName} · Church: ${churchName}`;
+}
+
+function PreviewUserOptions({
+  users,
+  regions,
+  localChurches,
+}: {
+  users: AppUser[];
+  regions: Region[];
+  localChurches: LocalChurch[];
+}) {
+  return userRoles
+    .filter((role) => users.some((user) => user.role === role))
+    .map((role) => (
+      <optgroup key={role} label={role}>
+        {users
+          .filter((user) => user.role === role)
+          .map((user) => (
+            <option
+              className="text-[#304137]"
+              key={user.id}
+              value={user.id}
+            >
+              {user.name} · {getAssignmentLabel(user, regions, localChurches)}
+            </option>
+          ))}
+      </optgroup>
+    ));
+}
+
 export function DashboardShell({ children }: { children: React.ReactNode }) {
-  const { users, currentUser, setCurrentUserId } = useChurchNetwork();
-  const rolePreviewUsers = users
-    .filter((user) => user.active)
-    .reduce<typeof users>((representatives, user) => {
-      const roleIndex = representatives.findIndex(
-        (representative) => representative.role === user.role,
-      );
-      if (roleIndex === -1) {
-        return [...representatives, user];
-      }
-      if (user.id !== currentUser.id) {
-        return representatives;
-      }
-      return representatives.map((representative, index) =>
-        index === roleIndex ? user : representative,
-      );
-    }, []);
+  const {
+    users,
+    regions,
+    localChurches,
+    currentUser,
+    setCurrentUserId,
+  } = useChurchNetwork();
+  const previewUsers = users.filter((user) => user.active);
+  const currentUserAssignment = getAssignmentLabel(
+    currentUser,
+    regions,
+    localChurches,
+  );
   const initials = currentUser.name
     .split(" ")
     .map((part) => part[0])
@@ -128,22 +175,22 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
         <div className="mt-auto">
           <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-white/45">
-            Sample role preview
+            Development preview · Active
             <select
-              aria-label="Preview sample user role"
+              aria-label="Preview user (development only)"
               className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-white/[0.08] px-2.5 text-xs font-normal normal-case tracking-normal text-white"
               onChange={(event) => setCurrentUserId(event.target.value)}
               value={currentUser.id}
             >
-              {rolePreviewUsers.map((user) => (
-                <option className="text-[#304137]" key={user.id} value={user.id}>
-                  {user.name} · {user.role}
-                </option>
-              ))}
+              <PreviewUserOptions
+                localChurches={localChurches}
+                regions={regions}
+                users={previewUsers}
+              />
             </select>
           </label>
           <p className="mb-4 text-[10px] text-white/45">
-            Preview only; this is not authentication.
+            Changes the sample view only; this is not authentication.
           </p>
           <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
             <span className="mb-3 flex size-9 items-center justify-center rounded-xl bg-[#d8e6d7]/10 text-[#d8e6d7]">
@@ -164,6 +211,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <span className="block text-sm font-medium">{currentUser.name}</span>
               <span className="mt-0.5 block text-xs text-white/50">
                 {currentUser.role}
+              </span>
+              <span className="mt-0.5 block text-[10px] text-white/40">
+                {currentUserAssignment}
               </span>
             </span>
           </div>
@@ -187,22 +237,22 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="px-4 pb-3">
             <label className="block">
-              <span className="sr-only">Preview sample user role</span>
+              <span className="sr-only">Development preview user</span>
               <select
-                aria-label="Preview sample user role"
+                aria-label="Preview user (development only)"
                 className="h-9 w-full rounded-lg border border-[#e1e7e1] bg-white px-2.5 text-xs text-[#304137]"
                 onChange={(event) => setCurrentUserId(event.target.value)}
                 value={currentUser.id}
               >
-                {rolePreviewUsers.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name} · {user.role}
-                  </option>
-                ))}
+                <PreviewUserOptions
+                  localChurches={localChurches}
+                  regions={regions}
+                  users={previewUsers}
+                />
               </select>
             </label>
             <p className="mt-1 text-[10px] text-[#929b94]">
-              Sample role preview only; not authentication.
+              Development preview active · sample view only, not authentication.
             </p>
           </div>
           <div className="overflow-x-auto px-3 pb-3">

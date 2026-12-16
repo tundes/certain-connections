@@ -14,7 +14,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "St Michaels Primary School Bournemouth BH2 5LH",
     contactName: "Pastor Johnson",
     contactEmail: "johnsonadesanya@hotmail.com",
-    contactPhone: "07882 846016",
+    contactPhone: "+44 7882 846016",
   },
   {
     region: "Borough",
@@ -22,7 +22,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Transformation House, 66 St John's Hill, London SW11 1AD",
     contactName: "Pastor Funsho Fabiyi",
     contactEmail: "pastorfunsho@dclmuk.org",
-    contactPhone: "07828 750933",
+    contactPhone: "+44 7828 750933",
   },
   {
     region: "Borough",
@@ -30,7 +30,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Stoke Newington School, Clissold Road, London N16 9EX",
     contactName: "Pastor Samson Olaosun",
     contactEmail: "olaosun@yahoo.com",
-    contactPhone: "07828 994577",
+    contactPhone: "+234 803 994 5776",
   },
   {
     region: "Borough",
@@ -38,7 +38,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Furness Pry Sch Furness Road London NW10 5YT",
     contactName: "Pastor Ayo Ogunwale",
     contactEmail: "ayodeleogunwale@dclmuk.org",
-    contactPhone: "07901 785891",
+    contactPhone: "+44 7901 785891",
   },
   {
     region: "Borough",
@@ -46,7 +46,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "St Thomas of Canterbury Primary School, Carisbrooke High Street, Newport, PO30 1NR",
     contactName: "Pastor Bukky Olaniyan",
     contactEmail: "bukkseg@yahoo.com",
-    contactPhone: "07854 232986",
+    contactPhone: "+44 7854 232986",
   },
   {
     region: "Borough",
@@ -54,7 +54,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "United Reformed Church Hall 174 Kingston Road PO2 7LP",
     contactName: "Pastor Daniel Ayim",
     contactEmail: "ayimdaniel@hotmail.com",
-    contactPhone: "07885 906025",
+    contactPhone: "+234 806 906 6025",
   },
   {
     region: "Borough",
@@ -62,7 +62,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Durrington Village Hall, High Street, Durrington, Salisbury, SP4 8AD",
     contactName: "Pastor Emmanuel Nzekwe",
     contactEmail: "visitemma1234@gmail.com",
-    contactPhone: "07587 907074",
+    contactPhone: "+44 7587 907074",
   },
   {
     region: "Borough",
@@ -70,7 +70,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Southampton Scout Hall Ridding Close SO15 5PJ",
     contactName: "Pastor John Morgan",
     contactEmail: "pastormorgan@dclmuk.org",
-    contactPhone: "07540 238110",
+    contactPhone: "+44 7540 238110",
   },
   {
     region: "Bristol",
@@ -134,7 +134,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Buckingham Park Community Centre, Jubilee Square, Aylesbury HP19 9AD",
     contactName: "Pastor Soji Sanyaolu",
     contactEmail: "sojisanyaolu@yahoo.com",
-    contactPhone: "07825 955826",
+    contactPhone: "+44 7825 955826",
   },
   {
     region: "Buckinghamshire",
@@ -142,7 +142,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "62A Town Centre Lion Square Hatfield AL10 0JU",
     contactName: "Pastor Abraham Sofeso",
     contactEmail: "muyifeso2004@yahoo.com",
-    contactPhone: "07463 816659",
+    contactPhone: "+234 802 816 6659",
   },
   {
     region: "Buckinghamshire",
@@ -150,7 +150,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Chaulden Community Centre, Long Chaulden, Hemel Hempstead HP1 2HX",
     contactName: "Pastor Rofiat Ismail",
     contactEmail: "ismailrotimi@gmail.com",
-    contactPhone: "07440 413587",
+    contactPhone: "+44 7440 413587",
   },
   {
     region: "Buckinghamshire",
@@ -158,7 +158,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Corn Market Hall, 42 London Road, Kettering NN15 7QA",
     contactName: "Pastor Jonathan Johnson",
     contactEmail: "blessedoulol8@gmail.com",
-    contactPhone: "07459 488970",
+    contactPhone: "+233 24 488 970",
   },
   {
     region: "Buckinghamshire",
@@ -166,7 +166,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "The Chalk Hills Academy Leagrave High Street, Luton LU4 0NE",
     contactName: "Pastor John Akinjomo",
     contactEmail: "akjohnny2004@yahoo.com",
-    contactPhone: "07846 950088",
+    contactPhone: "+44 7846 950088",
   },
   {
     region: "Buckinghamshire",
@@ -174,7 +174,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Holiday Inn Express Eastlake Park Milton Keynes MK15 0YA",
     contactName: "Pastor Mike Ogunkani",
     contactEmail: "PastorOgunkani@dclmuk.org",
-    contactPhone: "07868 731764",
+    contactPhone: "+44 7868 731764",
   },
   {
     region: "Buckinghamshire",
@@ -182,7 +182,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Deeper Life Bible Church, Grove Road Northampton NN1 3LG",
     contactName: "Pastor Matthew Nworuka",
     contactEmail: "bmatttn@yahoo.com",
-    contactPhone: "07904 753565",
+    contactPhone: "+234 809 753 5658",
   },
   {
     region: "Buckinghamshire",
@@ -190,7 +190,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Chells Manor Community Centre, Emperor's Gate, Firsland Way, Stevenage, Herts SG2 7QS",
     contactName: "Pastor Victor Falegan",
     contactEmail: "victorfalegan@aol.com",
-    contactPhone: "07782 110575",
+    contactPhone: "+44 7782 110575",
   },
   {
     region: "East Midlands",
@@ -198,7 +198,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "50 Walsgrave Rd, Coventry. CV2 4EB",
     contactName: "Pastor Ndubuisi Njoku",
     contactEmail: "",
-    contactPhone: "07931 912868",
+    contactPhone: "+44 7931 912868",
   },
   {
     region: "East Midlands",
@@ -206,7 +206,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Heatherton Community Centre Hollybrook way, Littleover, Derby. DE23 3TZ",
     contactName: "Pastor Jerry",
     contactEmail: "",
-    contactPhone: "07753 621230",
+    contactPhone: "+254 712 621 230",
   },
   {
     region: "East Midlands",
@@ -214,7 +214,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Haddenham Rd, Leicester. LE3 2BG",
     contactName: "Pastor Peter",
     contactEmail: "",
-    contactPhone: "07877 549667",
+    contactPhone: "+44 7877 549667",
   },
   {
     region: "East Midlands",
@@ -222,7 +222,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "The Pavilion, Off Bath Rd, Bracebridge Heath, Lincoln. LN4 2TU",
     contactName: "Pastor Moses Ariwelola",
     contactEmail: "",
-    contactPhone: "07765 872380",
+    contactPhone: "+27 82 872 380",
   },
   {
     region: "East Midlands",
@@ -230,7 +230,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Glenmore Community Centre, Shepherd, Loughborough. LE12 9LU",
     contactName: "Pastor Samuel Olutase",
     contactEmail: "",
-    contactPhone: "07823 820011",
+    contactPhone: "+44 7823 820 011",
   },
   {
     region: "East Midlands",
@@ -238,7 +238,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Derby Rd, Beeston, Nottingham. NG9 2SN",
     contactName: "Pastor Paul Akinwamide",
     contactEmail: "",
-    contactPhone: "07761 746184",
+    contactPhone: "+44 7761 746 184",
   },
   {
     region: "East Midlands",
@@ -246,7 +246,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Bermuda Phoenix Centre, Bermuda Rd, Nuneaton. CV10 7PN",
     contactName: "Pastor Micah Garba",
     contactEmail: "",
-    contactPhone: "07859 222168",
+    contactPhone: "+44 7859 222 168",
   },
   {
     region: "East Midlands",
@@ -254,7 +254,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "2-4 Blue Bell Avenue, Dogsthorpe, Peterborough. PE1 3XG",
     contactName: "Pastor Smith Umoren",
     contactEmail: "",
-    contactPhone: "07821 650298",
+    contactPhone: "+44 7821 650 298",
   },
   {
     region: "East Midlands",
@@ -262,7 +262,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Bennfield Rd, Rugby. CV21 2AS",
     contactName: "Pastor Taiwo Funminiyi",
     contactEmail: "",
-    contactPhone: "07721 649661",
+    contactPhone: "+44 7721 649 661",
   },
   {
     region: "Hounslow",
@@ -270,7 +270,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Samuel Cody School, Ballantyne Rd, Farnborough GU14 8SN",
     contactName: "Pastor Ola Ajelabi",
     contactEmail: "ajelabi_ola@yahoo.com",
-    contactPhone: "07832 083758",
+    contactPhone: "+44 7832 083 758",
   },
   {
     region: "Hounslow",
@@ -278,7 +278,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "United Reformed Church, 114 Hanworth Road, Hounslow, Middlesex TW1 3UF",
     contactName: "Pastor Philip Sambo",
     contactEmail: "sambophilip@yahoo.co.uk",
-    contactPhone: "07920 003080",
+    contactPhone: "+44 7920 003 080",
   },
   {
     region: "Hounslow",
@@ -286,7 +286,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "United Reformed Church, 114 Hanworth Road, Hounslow, Middlesex TW1 3UF",
     contactName: "Pastor Yemi Akinwande (Regional Overseer)",
     contactEmail: "y_akinwande@hotmail.com",
-    contactPhone: "07846 907964",
+    contactPhone: "+44 7846 907 964",
   },
   {
     region: "Hounslow",
@@ -294,7 +294,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Oxford Spires Academy, Granville Road, Crowley, Oxford OX4 2AU",
     contactName: "Pastor Thadious Appiah",
     contactEmail: "tad_appiah@yahoo.co.uk",
-    contactPhone: "07865 044350",
+    contactPhone: "+44 7865 044 350",
   },
   {
     region: "Hounslow",
@@ -302,7 +302,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Reading West Seventh-Day Adventist Church 24 Portman Road Reading RG30 1EA",
     contactName: "Pastor Moses Oloniyo",
     contactEmail: "niyo4@yahoo.com",
-    contactPhone: "07552 898721",
+    contactPhone: "+44 7552 898 721",
   },
   {
     region: "Hounslow",
@@ -310,7 +310,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "2nd floor The Curve (Slough Library) William Street, Slough SL1 1XY",
     contactName: "Pastor Dabara Daniel",
     contactEmail: "danieldabara44@gmail.com",
-    contactPhone: "07512 826003",
+    contactPhone: "+44 7512 826 003",
   },
   {
     region: "Hounslow",
@@ -318,7 +318,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Reading West Seventh-Day Adventist Church 24 Portman Road Reading RG30 1EA",
     contactName: "Pastor Okey Ossai",
     contactEmail: "okeyossai@yahoo.com",
-    contactPhone: "07757 303573",
+    contactPhone: "+44 7757 303 573",
   },
   {
     region: "Kent",
@@ -326,7 +326,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Canterbury Umbrella Centre, St Peter's Place, Canterbury. CT1 2DB",
     contactName: "Pastor Zacchaeus Olawale Oladokun",
     contactEmail: "zooladokun@yahoo.co.uk",
-    contactPhone: "07506 004856",
+    contactPhone: "+44 7506 004 856",
   },
   {
     region: "Kent",
@@ -334,7 +334,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Holy Trinity C. of E. Primary School, Trinity Road, Gravesend. DA12 1LU",
     contactName: "Pastor Thomas Gbenga Ogunsola",
     contactEmail: "pastorogunsola@dclmuk.org",
-    contactPhone: "07886 866904",
+    contactPhone: "+44 7886 866 904",
   },
   {
     region: "Kent",
@@ -342,7 +342,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Peninsula Methodist Church, Cliffe Road, Strood, Rochester, ME2 3DY",
     contactName: "Pastor Joseph Olupitan (Regional Overseer)",
     contactEmail: "olupitan7@gmail.com",
-    contactPhone: "07879 452236",
+    contactPhone: "+44 7879 452 236",
   },
   {
     region: "Kent",
@@ -350,7 +350,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Peninsula Methodist Church, Cliffe Road, Strood, Rochester, ME2 3DY",
     contactName: "Pastor Joseph Olupitan",
     contactEmail: "olupitan7@gmail.com",
-    contactPhone: "07879 452236",
+    contactPhone: "+44 7879 452 236",
   },
   {
     region: "Merseyside",
@@ -358,7 +358,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "c/o Vine Community Church Maria Street/ Angelina Street Butetown, Cardiff. CF10 5HG",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07923 612607",
+    contactPhone: "+44 7923 612 607",
   },
   {
     region: "Merseyside",
@@ -366,7 +366,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Bishop Lloyd's Palace 51-53 Watergate Street Row Chester - CH1 2LE",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07721 586646",
+    contactPhone: "+44 7721 586 646",
   },
   {
     region: "Merseyside",
@@ -374,7 +374,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Solway Street East (Lodge Lane) Liverpool, L8 0TY (L8 0PZ)",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07738 129944",
+    contactPhone: "+44 7738 129 944",
   },
   {
     region: "Merseyside",
@@ -382,7 +382,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "c/o Malpas Community Centre Pillmawr Road, Malpas Newport NP20 6WF",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07455 721724",
+    contactPhone: "+44 7455 721 724",
   },
   {
     region: "Merseyside",
@@ -390,7 +390,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Parish Hall (Behind St Mary Magdalene) Farringdon Lane, Ribbleton Preston PR2 6LX",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07853 243377",
+    contactPhone: "+44 7853 243 377",
   },
   {
     region: "Merseyside",
@@ -398,7 +398,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Meols COP Youth Centre Southport - PR8 6JR",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07985 323187",
+    contactPhone: "+44 7985 323 187",
   },
   {
     region: "Merseyside",
@@ -406,7 +406,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Wesley Methodist Church Corporation Street St Helens, WA10 1TB",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07912 351839",
+    contactPhone: "+44 7912 351 839",
   },
   {
     region: "Merseyside",
@@ -414,7 +414,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "St. Nicholas Hall On The Hill & St Jude Dyfed Avenue Opposite the Phoenix Centre Town Hill, Swansea - SA1 6NG",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07915 669302",
+    contactPhone: "+44 7915 669 302",
   },
   {
     region: "Merseyside",
@@ -422,7 +422,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Hood Manor Methodist Church Raikes Close, Great Sankey, Warrington WA5 1XE",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07796 350891",
+    contactPhone: "+44 7796 350 891",
   },
   {
     region: "Merseyside",
@@ -430,7 +430,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Ditton Community Centre Dundalk Road, Widnes Cheshire WA8 8DF",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07796 350891",
+    contactPhone: "+44 7796 350 891",
   },
   {
     region: "Merseyside",
@@ -438,7 +438,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Sunshine House Community Hub, Wellington St, Wigan WN1 3SA",
     contactName: "",
     contactEmail: "",
-    contactPhone: "07428 629028",
+    contactPhone: "+44 7428 629 028",
   },
   {
     region: "North-East & Cumbria",
@@ -446,7 +446,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "18 Cambridge Road, Middlesbrough TS5 5NN",
     contactName: "Pastor December Ikah",
     contactEmail: "taiwoalaje@yahoo.com",
-    contactPhone: "07949 207267",
+    contactPhone: "+44 7949 207 267",
   },
   {
     region: "North-East & Cumbria",
@@ -454,7 +454,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "St Philip's Close, Arthur's Hill, Off Stanhope Street, Fenham Newcastle upon Tyne NE4 5JE, United Kingdom",
     contactName: "Pastor Sam Ohiomokhare",
     contactEmail: "pastorsamuel@dclmuk.org",
-    contactPhone: "07890 698409",
+    contactPhone: "+44 7890 698 409",
   },
   {
     region: "North-East & Cumbria",
@@ -462,7 +462,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "St Gabriel's Rear Hall, 1st Gabriel's Ave, Sunderland SR4 7TF",
     contactName: "Pastor Taiwo Alaje",
     contactEmail: "dskikah@gmail.com",
-    contactPhone: "07576 657005",
+    contactPhone: "+44 7576 657 005",
   },
   {
     region: "Plaistow",
@@ -470,7 +470,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "The Netherhall School, Queen Edith's Way Cambridge, CB1 8NN",
     contactName: "Pastor Igbekele Osinubi",
     contactEmail: "pastorosinubi@dclmuk.org",
-    contactPhone: "07887 387276",
+    contactPhone: "+44 7887 387 276",
   },
   {
     region: "Plaistow",
@@ -478,7 +478,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Harmony Hall 10 Truro Road E17 7BY Walthamstow",
     contactName: "",
     contactEmail: "pastoradebisi@dclmuk.org",
-    contactPhone: "07988 549135",
+    contactPhone: "+44 7988 549 135",
   },
   {
     region: "Plaistow",
@@ -486,7 +486,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Mill Lane Community Centre, Bradwell Great Yarmouth NR31 8HS",
     contactName: "Pastor Philip Bempong",
     contactEmail: "pastorbempong@dclmuk.org",
-    contactPhone: "07960 146193",
+    contactPhone: "+44 7960 146 193",
   },
   {
     region: "Plaistow",
@@ -494,7 +494,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Our Lady of Fatima RC, Howard Way Harlow CM20 2NS",
     contactName: "Pastor Raphael Nwandu",
     contactEmail: "pastorraphael@dclmuk.org",
-    contactPhone: "07534 260508",
+    contactPhone: "+44 7534 260 508",
   },
   {
     region: "Plaistow",
@@ -502,7 +502,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Piling Park Community Centre, Norwich, NR1 4PA",
     contactName: "Pastor Igbekele Osinubi",
     contactEmail: "pastorosinubi@dclmuk.org",
-    contactPhone: "07887 387276",
+    contactPhone: "+44 7887 387 276",
   },
   {
     region: "Plaistow",
@@ -510,7 +510,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "5-15 Beaumont Road, Greengate Plaistow London E13 8RJ",
     contactName: "Pastor Paul Akowe",
     contactEmail: "info.plaistow@dclmuk.org",
-    contactPhone: "07799 838943",
+    contactPhone: "+44 7799 838 943",
   },
   {
     region: "Plaistow",
@@ -518,7 +518,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Rush Green Community Centre Rush Green Road, Romford, Essex RM7 0LB",
     contactName: "Pastor John Ogunesan",
     contactEmail: "pastorogunesan@dclmuk.org",
-    contactPhone: "07846 853303",
+    contactPhone: "+44 7846 853 303",
   },
   {
     region: "Plaistow",
@@ -526,7 +526,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "S. Anns Church of England Primary School, Avenue Road Off St. Anns Road Tottenham N15 5JG",
     contactName: "Pastor Godsman",
     contactEmail: "pastorgodsman@dclmuk.org",
-    contactPhone: "07450 243714",
+    contactPhone: "+44 7450 243 714",
   },
   {
     region: "Yorkshire",
@@ -534,7 +534,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Latitude, No 1 Interchange, 5 Nelson Street Bradford BD1 5AX",
     contactName: "Pastor Isaac Menu",
     contactEmail: "isaacmenu@yahoo.co.uk",
-    contactPhone: "07944 945409",
+    contactPhone: "+44 7944 945 409",
   },
   {
     region: "Yorkshire",
@@ -542,7 +542,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "31a Saint John's Road Huddersfield HD1 5DX",
     contactName: "Pastor Stephen Okoroba",
     contactEmail: "okoroba@btinternet.com",
-    contactPhone: "07828 261973",
+    contactPhone: "+44 7828 261 973",
   },
   {
     region: "Yorkshire",
@@ -550,7 +550,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "The Academy St Mary's College Cranbrook Avenue Hull HU6 7TN",
     contactName: "Pastor Bothwell Tsiga",
     contactEmail: "bstsiga@hotmail.com",
-    contactPhone: "07890 983537",
+    contactPhone: "+44 7890 983 537",
   },
   {
     region: "Yorkshire",
@@ -558,7 +558,7 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "18 Shannon Street Leeds LS9 8SS",
     contactName: "Pastor Victor Ebenuwa",
     contactEmail: "ebenuwas@aol.com",
-    contactPhone: "07360 900650",
+    contactPhone: "+44 7360 900 650",
   },
   {
     region: "Yorkshire",
@@ -566,6 +566,6 @@ export const regionalBranchSeeds: RegionalBranchSeed[] = [
     address: "Showroom Cinema Paternoster Row Sheffield S1 2BX",
     contactName: "Pastor Francis Owusu",
     contactEmail: "owusufrancis2001@yahoo.co.uk",
-    contactPhone: "07901 960809",
+    contactPhone: "+44 7901 960 809",
   },
 ];

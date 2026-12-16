@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "../components/icons";
 import {
+  canManageUser,
+  getAssignableUserRoles,
+  isUserWithinManagementScope,
   UserManagementError,
   userRoles,
   useChurchNetwork,
@@ -14,20 +17,26 @@ import {
 const fieldClassName =
   "h-11 w-full rounded-xl border border-[#e1e7e1] bg-white px-3 text-sm text-[#304137] outline-none transition placeholder:text-[#a0aaa3] focus:border-[#6c927a] focus:ring-2 focus:ring-[#dce9df]";
 
-function getAssignment(
+function getAssignedRegion(
   user: AppUser,
   regionNameById: Map<string, string>,
   churchById: Map<string, LocalChurch>,
 ) {
-  if (user.role === "National Administrator") return "All regions and churches";
-  if (user.regionId) return regionNameById.get(user.regionId) ?? "Region unavailable";
-  if (user.churchId) {
-    const church = churchById.get(user.churchId);
-    if (!church) return "Church unavailable";
-    const regionName = regionNameById.get(church.regionId);
-    return regionName ? `${church.name} · ${regionName}` : church.name;
-  }
-  return "No assignment";
+  if (user.role === "National Administrator") return "All regions";
+  const regionId =
+    user.regionId ?? churchById.get(user.churchId ?? "")?.regionId;
+  return regionId
+    ? regionNameById.get(regionId) ?? "Region unavailable"
+    : "Not assigned";
+}
+
+function getAssignedChurch(
+  user: AppUser,
+  churchById: Map<string, LocalChurch>,
+) {
+  if (user.role === "National Administrator") return "All churches";
+  if (!user.churchId) return "—";
+  return churchById.get(user.churchId)?.name ?? "Church unavailable";
 }
 
 export default function UsersDirectory() {
@@ -35,6 +44,7 @@ export default function UsersDirectory() {
     users,
     regions,
     localChurches,
+    currentUser,
     deactivateUser,
     reactivateUser,
   } = useChurchNetwork();
@@ -51,7 +61,10 @@ export default function UsersDirectory() {
     () => new Map(localChurches.map((church) => [church.id, church])),
     [localChurches],
   );
-  const filteredUsers = users.filter((user) => {
+  const usersInScope = users.filter((user) =>
+    isUserWithinManagementScope(currentUser, user, localChurches),
+  );
+  const filteredUsers = usersInScope.filter((user) => {
     const matchesSearch = `${user.name} ${user.email}`
       .toLocaleLowerCase()
       .includes(search.trim().toLocaleLowerCase());
@@ -93,19 +106,21 @@ export default function UsersDirectory() {
             Assign users a network, regional, or local church role.
           </p>
         </div>
-        <Link
-          className="inline-flex h-11 w-fit items-center justify-center gap-2 rounded-xl bg-[#28543e] px-4 text-sm font-medium text-white transition hover:bg-[#1f4533]"
-          href="/users/new"
-        >
-          <Icon className="size-[17px]" name="plus" />
-          Add User
-        </Link>
+        {getAssignableUserRoles(currentUser.role).length > 0 && (
+          <Link
+            className="inline-flex h-11 w-fit items-center justify-center gap-2 rounded-xl bg-[#28543e] px-4 text-sm font-medium text-white transition hover:bg-[#1f4533]"
+            href="/users/new"
+          >
+            <Icon className="size-[17px]" name="plus" />
+            Add User
+          </Link>
+        )}
       </header>
 
       <div className="mb-5 rounded-xl border border-[#e9e9dc] bg-[#fbfaf3] px-4 py-3 text-xs leading-5 text-[#77765f]">
-        Sample users only. Role preview guards are client-side and do not
-        provide sign-in or server-side permission enforcement. Changes reset
-        on refresh.
+        Sample users only. Role hierarchy and assignment scope are enforced in
+        the app; server-side enforcement will still be needed when
+        authentication is introduced. Changes reset on refresh.
       </div>
 
       {actionError && (
@@ -162,7 +177,7 @@ export default function UsersDirectory() {
           </label>
         </div>
         <p aria-live="polite" className="mt-4 border-t border-[#edf0ec] pt-3 text-xs text-[#7b877f]">
-          Showing {filteredUsers.length} of {users.length} users
+          Showing {filteredUsers.length} of {usersInScope.length} users in your scope
         </p>
       </section>
 
@@ -173,7 +188,7 @@ export default function UsersDirectory() {
               <table className="w-full min-w-[980px] border-collapse text-left">
                 <thead className="bg-[#f7f8f5]">
                   <tr>
-                    {["Name", "Email", "Role", "Assigned region or church", "Status", "Actions"].map(
+                    {["Name", "Email", "Role", "Region", "Local church", "Status", "Actions"].map(
                       (heading) => (
                         <th
                           className="border-b border-[#e8ebe6] px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#748078]"
@@ -199,7 +214,10 @@ export default function UsersDirectory() {
                         {user.role}
                       </td>
                       <td className="px-4 py-4 text-sm text-[#68756d]">
-                        {getAssignment(user, regionNameById, churchById)}
+                        {getAssignedRegion(user, regionNameById, churchById)}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-[#68756d]">
+                        {getAssignedChurch(user, churchById)}
                       </td>
                       <td className="px-4 py-4">
                         <span
@@ -214,19 +232,23 @@ export default function UsersDirectory() {
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-3 text-xs font-medium">
-                          <Link
-                            className="text-[#3d7054] hover:text-[#234b37]"
-                            href={`/users/${user.id}/edit`}
-                          >
-                            Edit
-                          </Link>
-                          <button
-                            className="text-[#748078] hover:text-[#304137]"
-                            onClick={() => toggleUserStatus(user)}
-                            type="button"
-                          >
-                            {user.active ? "Deactivate" : "Reactivate"}
-                          </button>
+                          {canManageUser(currentUser, user, localChurches) && (
+                            <>
+                              <Link
+                                className="text-[#3d7054] hover:text-[#234b37]"
+                                href={`/users/${user.id}/edit`}
+                              >
+                                Edit
+                              </Link>
+                              <button
+                                className="text-[#748078] hover:text-[#304137]"
+                                onClick={() => toggleUserStatus(user)}
+                                type="button"
+                              >
+                                {user.active ? "Deactivate" : "Reactivate"}
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -269,25 +291,38 @@ export default function UsersDirectory() {
                   </div>
                   <div>
                     <dt className="text-[10px] font-medium uppercase tracking-wide text-[#929b94]">
-                      Access scope
+                      Region
                     </dt>
                     <dd className="mt-1 text-xs text-[#536259]">
-                      {getAssignment(user, regionNameById, churchById)}
+                      {getAssignedRegion(user, regionNameById, churchById)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[10px] font-medium uppercase tracking-wide text-[#929b94]">
+                      Local church
+                    </dt>
+                    <dd className="mt-1 text-xs text-[#536259]">
+                      {getAssignedChurch(user, churchById)}
                     </dd>
                   </div>
                 </dl>
-                <div className="mt-4 flex gap-4 border-t border-[#edf0ec] pt-3 text-xs font-medium">
-                  <Link className="text-[#3d7054]" href={`/users/${user.id}/edit`}>
-                    Edit user
-                  </Link>
-                  <button
-                    className="text-[#748078]"
-                    onClick={() => toggleUserStatus(user)}
-                    type="button"
-                  >
-                    {user.active ? "Deactivate" : "Reactivate"}
-                  </button>
-                </div>
+                {canManageUser(currentUser, user, localChurches) && (
+                  <div className="mt-4 flex gap-4 border-t border-[#edf0ec] pt-3 text-xs font-medium">
+                    <Link
+                      className="text-[#3d7054]"
+                      href={`/users/${user.id}/edit`}
+                    >
+                      Edit user
+                    </Link>
+                    <button
+                      className="text-[#748078]"
+                      onClick={() => toggleUserStatus(user)}
+                      type="button"
+                    >
+                      {user.active ? "Deactivate" : "Reactivate"}
+                    </button>
+                  </div>
+                )}
               </article>
             ))}
           </div>
