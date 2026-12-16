@@ -10,6 +10,7 @@ import {
   type OutreachActivity,
   type OutreachActivityInput,
   type OutreachConvertInput,
+  type ChurchEvent,
   type NewcomerRecord,
 } from "../members/member-store";
 import {
@@ -32,6 +33,7 @@ type ActivityDraft = {
   regionId: string;
   churchId: string;
   participantUserIds: string[];
+  eventId: string;
   peopleReached: string;
   newConverts: string;
   agreedFollowUps: string;
@@ -54,6 +56,7 @@ function getActivityDraft(
     regionId,
     churchId,
     participantUserIds: activity?.participantUserIds ?? [],
+    eventId: activity?.eventId ?? "",
     peopleReached: String(activity?.peopleReached ?? 0),
     newConverts: String(activity?.newConverts ?? 0),
     agreedFollowUps: String(activity?.agreedFollowUps ?? 0),
@@ -62,6 +65,7 @@ function getActivityDraft(
 
 function OutreachActivityForm({
   activity,
+  events,
   regions,
   churches,
   users,
@@ -69,6 +73,7 @@ function OutreachActivityForm({
   onCancel,
 }: {
   activity?: OutreachActivity;
+  events: ChurchEvent[];
   regions: ReturnType<typeof useChurchNetwork>["regions"];
   churches: ReturnType<typeof useChurchNetwork>["localChurches"];
   users: ReturnType<typeof useChurchNetwork>["users"];
@@ -81,6 +86,14 @@ function OutreachActivityForm({
   const [error, setError] = useState("");
   const availableChurches = churches.filter(
     (church) => church.regionId === values.regionId,
+  );
+  const availableEvents = events.filter(
+    (event) =>
+      event.level === "National" ||
+      (event.level === "Regional" && event.regionId === values.regionId) ||
+      (event.level === "Local Church" &&
+        event.regionId === values.regionId &&
+        event.churchId === values.churchId),
   );
   const availableParticipants = users.filter(
     (user) =>
@@ -114,6 +127,7 @@ function OutreachActivityForm({
     event.preventDefault();
     const message = onSave({
       ...values,
+      eventId: values.eventId || null,
       peopleReached: Number(values.peopleReached),
       newConverts: Number(values.newConverts),
       agreedFollowUps: Number(values.agreedFollowUps),
@@ -165,6 +179,7 @@ function OutreachActivityForm({
                   ?.id ?? "";
               setField("regionId", nextRegionId);
               setField("churchId", churchId);
+              setField("eventId", "");
               setField("participantUserIds", []);
             }}
             required
@@ -185,6 +200,7 @@ function OutreachActivityForm({
             className={fieldClassName}
             onChange={(event) => {
               setField("churchId", event.target.value);
+              setField("eventId", "");
               setField("participantUserIds", []);
             }}
             required
@@ -208,6 +224,23 @@ function OutreachActivityForm({
             required
             value={values.location}
           />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
+            Linked event
+          </span>
+          <select
+            className={fieldClassName}
+            onChange={(event) => setField("eventId", event.target.value)}
+            value={values.eventId}
+          >
+            <option value="">Not linked to an event</option>
+            {availableEvents.map((event) => (
+              <option key={event.id} value={event.id}>
+                {event.name} · {formatDate(event.eventDate)}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
@@ -498,6 +531,7 @@ function ConvertForm({
 
 function OutreachDetails({
   activity,
+  events,
   participants,
   converters,
   users,
@@ -508,6 +542,7 @@ function OutreachDetails({
   onRegisterConvert,
 }: {
   activity: OutreachActivity;
+  events: ChurchEvent[];
   participants: string[];
   converters: { id: string; name: string; stage: string }[];
   users: ReturnType<typeof useChurchNetwork>["users"];
@@ -517,6 +552,7 @@ function OutreachDetails({
   onEdit: () => void;
   onRegisterConvert: (input: OutreachConvertInput) => string | null;
 }) {
+  const linkedEvent = events.find((event) => event.id === activity.eventId);
   return (
     <RecordDialog onClose={onClose} title="Outreach activity">
       <div className="p-5 sm:p-7">
@@ -528,6 +564,12 @@ function OutreachDetails({
             <p className="mt-1 text-xs text-[#879189]">
               {formatDate(activity.activityDate)} · {activity.location}
             </p>
+            {linkedEvent && (
+              <p className="mt-1 text-xs font-medium text-[#3d7054]">
+                Linked event: {linkedEvent.name} ·{" "}
+                {formatDate(linkedEvent.eventDate)}
+              </p>
+            )}
           </div>
           <button
             className="h-9 rounded-lg bg-[#edf3ed] px-3 text-xs font-medium text-[#3d7054] hover:bg-[#e2ece2]"
@@ -609,6 +651,7 @@ function OutreachDetails({
 export default function OutreachDashboard() {
   const {
     outreachActivities,
+    events,
     people,
     newcomers,
     users,
@@ -881,6 +924,7 @@ export default function OutreachDashboard() {
           <OutreachActivityForm
             activity={editingActivity}
             churches={accessibleChurches}
+            events={events}
             onCancel={() => setEditingId("")}
             onSave={handleSave}
             regions={accessibleRegions}
@@ -892,6 +936,7 @@ export default function OutreachDashboard() {
         <OutreachDetails
           activity={selectedActivity}
           churches={localChurches}
+          events={events}
           converters={selectedActivity.convertPersonIds
             .map((personId) => {
               const person = peopleById.get(personId);

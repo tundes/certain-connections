@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { regionalBranchSeeds } from "./regional-branch-seeds";
 
 export type Member = {
   id: string;
@@ -140,6 +141,8 @@ export type NewcomerRecord = {
   membershipNotes: string;
   requirements: MembershipRequirement[];
   outreachId: string | null;
+  eventIds: string[];
+  referralEventId: string | null;
 };
 
 export type NewcomerInput = {
@@ -156,6 +159,8 @@ export type NewcomerInput = {
   assignedToUserId?: string | null;
   followUpConsent?: boolean;
   outreachId?: string | null;
+  eventIds?: string[];
+  referralEventId?: string | null;
 };
 
 export type FollowUpRecord = {
@@ -174,6 +179,66 @@ export type FollowUpRecord = {
 
 export type FollowUpInput = Omit<FollowUpRecord, "id">;
 
+export const eventCategories = [
+  "Sunday Service",
+  "Conference",
+  "Evangelism Outreach",
+  "Community Event",
+  "Youth Event",
+  "Other",
+] as const;
+
+export type EventCategory = (typeof eventCategories)[number];
+export type EventLevel = "National" | "Regional" | "Local Church";
+export type EventStatus = "Upcoming" | "Completed" | "Cancelled";
+export type EventRegistrantType = "Member" | "Newcomer" | "Visitor";
+export type EventRegistrationStatus =
+  | "Registered"
+  | "Waitlisted"
+  | "Attended"
+  | "Cancelled";
+
+export type ChurchEvent = {
+  id: string;
+  name: string;
+  description: string;
+  eventDate: string;
+  startTime: string;
+  endTime: string;
+  venue: string;
+  level: EventLevel;
+  category: EventCategory;
+  regionId: string | null;
+  churchId: string | null;
+  organiserUserIds: string[];
+  status: EventStatus;
+  capacity: number | null;
+};
+
+export type ChurchEventInput = Omit<ChurchEvent, "id" | "status">;
+
+export type EventRegistration = {
+  id: string;
+  eventId: string;
+  personId: string | null;
+  firstName: string;
+  lastName: string;
+  email: string;
+  telephone: string;
+  regionId: string;
+  churchId: string;
+  registrantType: EventRegistrantType;
+  referredBy: string;
+  status: EventRegistrationStatus;
+  registeredAt: string;
+  attendedAt: string;
+};
+
+export type EventRegistrationInput = Omit<
+  EventRegistration,
+  "id" | "status" | "registeredAt" | "attendedAt"
+>;
+
 export type OutreachActivity = {
   id: string;
   name: string;
@@ -187,6 +252,7 @@ export type OutreachActivity = {
   agreedFollowUps: number;
   convertPersonIds: string[];
   followUpPersonIds: string[];
+  eventId: string | null;
 };
 
 export type OutreachActivityInput = Omit<
@@ -283,6 +349,39 @@ export function userCanAccessLocation(
   );
 }
 
+export function userCanAccessEvent(
+  user: AppUser,
+  event: ChurchEvent,
+  localChurches: LocalChurch[],
+) {
+  if (user.role === "National Administrator" || event.level === "National") {
+    return true;
+  }
+  if (user.regionId) {
+    return event.regionId === user.regionId;
+  }
+  const assignedChurch = localChurches.find(
+    (church) => church.id === user.churchId,
+  );
+  if (!assignedChurch) return false;
+  return event.level === "Regional"
+    ? event.regionId === assignedChurch.regionId
+    : event.churchId === assignedChurch.id;
+}
+
+export function userCanManageEvent(
+  user: AppUser,
+  event: ChurchEvent,
+) {
+  if (user.role === "National Administrator") return true;
+  if (user.regionId) {
+    return event.level !== "National" && event.regionId === user.regionId;
+  }
+  return (
+    event.level === "Local Church" && event.churchId === user.churchId
+  );
+}
+
 export function canApproveMembership(
   user: AppUser,
   regionId: string,
@@ -311,6 +410,28 @@ const sampleRegions: Region[] = [
   { id: "region-yorkshire", name: "Yorkshire", overseer: "Pastor Michael Adeyemi" },
 ];
 
+function normalizeSeedName(value: string) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function createSeedId(value: string) {
+  return normalizeSeedName(value).replace(/\s+/g, "-");
+}
+
+for (const branch of regionalBranchSeeds) {
+  if (
+    !sampleRegions.some(
+      (region) => normalizeSeedName(region.name) === normalizeSeedName(branch.region),
+    )
+  ) {
+    sampleRegions.push({
+      id: `region-${createSeedId(branch.region)}`,
+      name: branch.region,
+      overseer: "",
+    });
+  }
+}
+
 function createSampleChurch(
   id: string,
   name: string,
@@ -330,7 +451,7 @@ function createSampleChurch(
   };
 }
 
-const sampleChurches: LocalChurch[] = [
+const existingSampleChurches: LocalChurch[] = [
   createSampleChurch("grace-community", "Grace Community Church", "region-buckinghamshire", "Pastor Sarah Cole", "14 Cedar Lane, Buckinghamshire", "+44 7700 900101"),
   createSampleChurch("new-hope", "New Hope Chapel", "region-borough", "Pastor David Mensah", "82 Willow Street, Borough", "+44 7700 900102"),
   createSampleChurch("st-marks", "St. Mark's Church", "region-bristol", "Pastor Helen Carter", "25 Orchard Road, Bristol", "+44 7700 900103"),
@@ -349,6 +470,46 @@ const sampleChurches: LocalChurch[] = [
   createSampleChurch("northside", "Northside Fellowship", "region-yorkshire", "Pastor Samuel Ndlovu", "33 Cedar Grove, Yorkshire", "+44 7700 900116"),
   createSampleChurch("cedar-grove", "Cedar Grove Church", "region-yorkshire", "Pastor Naomi Ellis", "9 Cedar Grove, Yorkshire", "+44 7700 900117"),
 ];
+
+const sampleChurches = regionalBranchSeeds.reduce<LocalChurch[]>(
+  (churches, branch) => {
+    const region = sampleRegions.find(
+      (item) => normalizeSeedName(item.name) === normalizeSeedName(branch.region),
+    );
+    if (!region) {
+      throw new Error(`Missing sample region for ${branch.region}`);
+    }
+
+    const existingIndex = churches.findIndex(
+      (church) =>
+        church.regionId === region.id &&
+        normalizeSeedName(church.name) === normalizeSeedName(branch.location),
+    );
+    if (existingIndex >= 0) {
+      const existing = churches[existingIndex];
+      churches[existingIndex] = {
+        ...existing,
+        address: branch.address,
+        pastor: branch.contactName || existing.pastor,
+        email: branch.contactEmail || existing.email,
+        telephone: branch.contactPhone || existing.telephone,
+      };
+      return churches;
+    }
+
+    churches.push({
+      id: `church-${createSeedId(branch.region)}-${createSeedId(branch.location)}`,
+      name: branch.location,
+      regionId: region.id,
+      pastor: branch.contactName,
+      address: branch.address,
+      email: branch.contactEmail,
+      telephone: branch.contactPhone,
+    });
+    return churches;
+  },
+  [...existingSampleChurches],
+);
 
 const sampleUsers: AppUser[] = [
   {
@@ -581,6 +742,64 @@ const sampleMembers: Member[] = [
   },
 ];
 
+function getPastorName(contactName: string) {
+  return contactName
+    .replace(/^pastor\s+/i, "")
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .trim();
+}
+
+const samplePastorMembers = regionalBranchSeeds.reduce<Member[]>(
+  (pastors, branch) => {
+    const pastorName = getPastorName(branch.contactName);
+    if (!pastorName) {
+      return pastors;
+    }
+
+    const nameParts = pastorName.split(/\s+/);
+    const firstName = nameParts[0];
+    const lastName = nameParts.slice(1).join(" ");
+    const normalizedName = normalizeSeedName(`${firstName} ${lastName}`);
+    const existingMember = sampleMembers.find(
+      (member) =>
+        normalizeSeedName(`${member.firstName} ${member.lastName}`) ===
+        normalizedName,
+    );
+    if (
+      existingMember ||
+      pastors.some(
+        (member) =>
+          normalizeSeedName(`${member.firstName} ${member.lastName}`) ===
+          normalizedName,
+      )
+    ) {
+      return pastors;
+    }
+
+    const memberNumber = 1043 + pastors.length;
+    pastors.push({
+      id: `MEM-${memberNumber}`,
+      joinedAt: "",
+      recordStatus: "member",
+      firstName,
+      lastName,
+      dateOfBirth: "",
+      gender: "",
+      maritalStatus: "",
+      address: branch.address,
+      email: branch.contactEmail,
+      telephone: branch.contactPhone,
+      workArea: "",
+      workStatus: "",
+      region: branch.region,
+      localChurch: branch.location,
+      churchRoles: ["Pastor"],
+    });
+    return pastors;
+  },
+  [],
+);
+
 function getMembershipRequirements(churchId: string): MembershipRequirement[] {
   const churchSpecificRequirements: Record<string, string[]> = {
     "church-eastgate": [
@@ -608,6 +827,57 @@ function getMembershipRequirements(churchId: string): MembershipRequirement[] {
   }));
 }
 
+const sampleEvents: ChurchEvent[] = [
+  {
+    id: "event-1",
+    name: "Plaistow Winter Food Drive",
+    description: "Community food drive and neighbourhood outreach.",
+    eventDate: "2026-12-10",
+    startTime: "10:00",
+    endTime: "14:00",
+    venue: "Eastgate community hall",
+    level: "Local Church",
+    category: "Evangelism Outreach",
+    regionId: "region-plaistow",
+    churchId: "church-eastgate",
+    organiserUserIds: ["user-4"],
+    status: "Completed",
+    capacity: null,
+  },
+  {
+    id: "event-2",
+    name: "Buckinghamshire Regional Conference",
+    description: "A regional gathering for worship, teaching and fellowship.",
+    eventDate: "2027-01-17",
+    startTime: "09:30",
+    endTime: "16:00",
+    venue: "Grace Community Church",
+    level: "Regional",
+    category: "Conference",
+    regionId: "region-buckinghamshire",
+    churchId: null,
+    organiserUserIds: ["user-3", "user-7"],
+    status: "Upcoming",
+    capacity: 100,
+  },
+  {
+    id: "event-3",
+    name: "National Leadership Convention",
+    description: "Annual gathering for church leaders and ministry teams.",
+    eventDate: "2027-03-20",
+    startTime: "09:00",
+    endTime: "17:00",
+    venue: "National Conference Centre",
+    level: "National",
+    category: "Conference",
+    regionId: null,
+    churchId: null,
+    organiserUserIds: ["user-1"],
+    status: "Upcoming",
+    capacity: 250,
+  },
+];
+
 const sampleNewcomers: NewcomerRecord[] = [
   {
     personId: "P-1001",
@@ -631,6 +901,8 @@ const sampleNewcomers: NewcomerRecord[] = [
     membershipNotes: "",
     requirements: getMembershipRequirements("church-eastgate"),
     outreachId: "outreach-1",
+    eventIds: ["event-1"],
+    referralEventId: "event-1",
   },
   {
     personId: "P-1002",
@@ -656,6 +928,8 @@ const sampleNewcomers: NewcomerRecord[] = [
     membershipNotes: "",
     requirements: getMembershipRequirements("church-grace-community"),
     outreachId: null,
+    eventIds: ["event-2"],
+    referralEventId: null,
   },
   {
     personId: "P-1003",
@@ -680,6 +954,8 @@ const sampleNewcomers: NewcomerRecord[] = [
     membershipNotes: "Would like to learn about the membership process.",
     requirements: getMembershipRequirements("church-new-hope"),
     outreachId: null,
+    eventIds: [],
+    referralEventId: null,
   },
   {
     personId: "P-1004",
@@ -720,6 +996,8 @@ const sampleNewcomers: NewcomerRecord[] = [
       },
     ],
     outreachId: null,
+    eventIds: [],
+    referralEventId: null,
   },
   {
     personId: "P-1005",
@@ -743,6 +1021,8 @@ const sampleNewcomers: NewcomerRecord[] = [
     membershipNotes: "Asked not to be contacted again.",
     requirements: getMembershipRequirements("church-harlow"),
     outreachId: null,
+    eventIds: [],
+    referralEventId: null,
   },
   {
     personId: "P-1006",
@@ -765,6 +1045,8 @@ const sampleNewcomers: NewcomerRecord[] = [
     membershipNotes: "",
     requirements: getMembershipRequirements("church-st-marks"),
     outreachId: null,
+    eventIds: [],
+    referralEventId: null,
   },
 ];
 
@@ -961,6 +1243,7 @@ const sampleOutreach: OutreachActivity[] = [
     agreedFollowUps: 2,
     convertPersonIds: ["P-1001"],
     followUpPersonIds: ["P-1001"],
+    eventId: "event-1",
   },
   {
     id: "outreach-2",
@@ -975,6 +1258,42 @@ const sampleOutreach: OutreachActivity[] = [
     agreedFollowUps: 3,
     convertPersonIds: [],
     followUpPersonIds: [],
+    eventId: null,
+  },
+];
+
+const sampleEventRegistrations: EventRegistration[] = [
+  {
+    id: "event-registration-1",
+    eventId: "event-1",
+    personId: "P-1001",
+    firstName: "Aisha",
+    lastName: "Rahman",
+    email: "aisha.rahman@example.org",
+    telephone: "+44 7700 900201",
+    regionId: "region-plaistow",
+    churchId: "church-eastgate",
+    registrantType: "Newcomer",
+    referredBy: "Lydia Morgan",
+    status: "Attended",
+    registeredAt: "2026-12-10",
+    attendedAt: "2026-12-10",
+  },
+  {
+    id: "event-registration-2",
+    eventId: "event-2",
+    personId: "P-1002",
+    firstName: "Lillian",
+    lastName: "James",
+    email: "lillian.james@example.org",
+    telephone: "+44 7700 900202",
+    regionId: "region-buckinghamshire",
+    churchId: "church-grace-community",
+    registrantType: "Newcomer",
+    referredBy: "Naomi Adeyemi",
+    status: "Registered",
+    registeredAt: "2026-12-15",
+    attendedAt: "",
   },
 ];
 
@@ -992,6 +1311,18 @@ type MemberStoreValue = {
   newcomers: NewcomerRecord[];
   followUps: FollowUpRecord[];
   outreachActivities: OutreachActivity[];
+  events: ChurchEvent[];
+  eventRegistrations: EventRegistration[];
+  addEvent: (input: ChurchEventInput) => ChurchEvent;
+  updateEvent: (id: string, input: ChurchEventInput) => void;
+  setEventStatus: (id: string, status: EventStatus) => void;
+  registerForEvent: (input: EventRegistrationInput) => EventRegistration;
+  updateEventRegistration: (
+    id: string,
+    input: EventRegistrationInput,
+  ) => void;
+  setEventRegistrationAttended: (id: string) => void;
+  cancelEventRegistration: (id: string) => void;
   addNewcomer: (input: NewcomerInput) => NewcomerRecord;
   updateNewcomer: (personId: string, input: NewcomerInput) => void;
   recordAttendance: (
@@ -1050,6 +1381,7 @@ const MemberStoreContext = createContext<MemberStoreValue | null>(null);
 export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
   const [people, setPeople] = useState<Member[]>([
     ...sampleMembers,
+    ...samplePastorMembers,
     ...sampleNewcomerPeople,
   ]);
   const [familyRelationships, setFamilyRelationships] = useState<
@@ -1058,16 +1390,25 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
   const [newcomers, setNewcomers] = useState(sampleNewcomers);
   const [followUps, setFollowUps] = useState(sampleFollowUps);
   const [outreachActivities, setOutreachActivities] = useState(sampleOutreach);
+  const [events, setEvents] = useState(sampleEvents);
+  const [eventRegistrations, setEventRegistrations] = useState(
+    sampleEventRegistrations,
+  );
   const [regions, setRegions] = useState(sampleRegions);
   const [localChurches, setLocalChurches] = useState(sampleChurches);
   const [users, setUsers] = useState(sampleUsers);
   const [currentUserId, setCurrentUserId] = useState("user-1");
-  const [nextMemberNumber, setNextMemberNumber] = useState(1043);
+  const [nextMemberNumber, setNextMemberNumber] = useState(
+    1043 + samplePastorMembers.length,
+  );
   const [nextPersonNumber, setNextPersonNumber] = useState(1007);
   const [nextFamilyRelationshipNumber, setNextFamilyRelationshipNumber] =
     useState(1);
   const [nextFollowUpNumber, setNextFollowUpNumber] = useState(6);
   const [nextOutreachNumber, setNextOutreachNumber] = useState(3);
+  const [nextEventNumber, setNextEventNumber] = useState(4);
+  const [nextEventRegistrationNumber, setNextEventRegistrationNumber] =
+    useState(3);
   const [nextRegionNumber, setNextRegionNumber] = useState(8);
   const [nextChurchNumber, setNextChurchNumber] = useState(18);
   const [nextUserNumber, setNextUserNumber] = useState(8);
@@ -1127,6 +1468,21 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
       regions,
       localChurches,
     ),
+  );
+  const visibleEvents = events.filter((event) =>
+    userCanAccessEvent(currentUser, event, localChurches),
+  );
+  const visibleEventIds = new Set(visibleEvents.map((event) => event.id));
+  const visibleEventRegistrations = eventRegistrations.filter(
+    (registration) =>
+      visibleEventIds.has(registration.eventId) &&
+      userCanAccessLocation(
+        currentUser,
+        registration.regionId,
+        registration.churchId,
+        regions,
+        localChurches,
+      ),
   );
 
   function selectCurrentUser(id: string) {
@@ -1206,6 +1562,628 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
         normalizedTelephone &&
         existingTelephone === normalizedTelephone;
       return emailMatches || telephoneMatches;
+    });
+  }
+
+  function getEventOrThrow(eventId: string) {
+    const event = events.find((record) => record.id === eventId);
+    if (!event || !userCanAccessEvent(currentUser, event, localChurches)) {
+      throw new OutreachManagementError(
+        "This event is not available in your access scope.",
+      );
+    }
+    return event;
+  }
+
+  function ensureEventRegistrationAccess(registration: EventRegistration) {
+    getEventOrThrow(registration.eventId);
+    ensureLocationAccess(registration.regionId, registration.churchId);
+  }
+
+  function ensureEventManagementAccess(event: ChurchEvent) {
+    if (!userCanManageEvent(currentUser, event)) {
+      throw new OutreachManagementError(
+        "You do not have permission to manage this event.",
+      );
+    }
+  }
+
+  function validateEventInput(input: ChurchEventInput) {
+    if (
+      !input.name.trim() ||
+      !input.venue.trim() ||
+      !isValidDate(input.eventDate) ||
+      !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.startTime) ||
+      !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.endTime) ||
+      input.endTime <= input.startTime
+    ) {
+      throw new OutreachManagementError(
+        "Enter an event name, venue, valid date and a valid time range.",
+      );
+    }
+    if (!eventCategories.includes(input.category)) {
+      throw new OutreachManagementError("Choose a valid event category.");
+    }
+    if (
+      input.capacity !== null &&
+      (!Number.isInteger(input.capacity) || input.capacity < 1)
+    ) {
+      throw new OutreachManagementError(
+        "Capacity must be a positive whole number or unlimited.",
+      );
+    }
+    if (!input.organiserUserIds.length) {
+      throw new OutreachManagementError(
+        "Assign at least one active event organiser.",
+      );
+    }
+    if (input.level === "National") {
+      if (currentUser.role !== "National Administrator") {
+        throw new OutreachManagementError(
+          "Only a National Administrator can manage national events.",
+        );
+      }
+      if (input.regionId || input.churchId) {
+        throw new OutreachManagementError(
+          "National events cannot be assigned to a region or local church.",
+        );
+      }
+    } else {
+      const region = regions.find((item) => item.id === input.regionId);
+      if (!region) {
+        throw new OutreachManagementError("Choose a valid event region.");
+      }
+      if (
+        currentUser.regionId &&
+        currentUser.regionId !== input.regionId
+      ) {
+        throw new OutreachManagementError(
+          "You can only manage events within your assigned region.",
+        );
+      }
+      if (input.level === "Regional") {
+        if (input.churchId) {
+          throw new OutreachManagementError(
+            "Regional events should not be assigned to one local church.",
+          );
+        }
+        if (currentUser.churchId) {
+          throw new OutreachManagementError(
+            "Local church users can only manage local church events.",
+          );
+        }
+      } else {
+        const church = localChurches.find(
+          (item) =>
+            item.id === input.churchId && item.regionId === input.regionId,
+        );
+        if (!church) {
+          throw new OutreachManagementError(
+            "Choose a local church that belongs to the event region.",
+          );
+        }
+        if (currentUser.churchId && currentUser.churchId !== church.id) {
+          throw new OutreachManagementError(
+            "You can only manage events for your assigned local church.",
+          );
+        }
+      }
+    }
+    for (const organiserId of input.organiserUserIds) {
+      const organiser = users.find(
+        (user) => user.id === organiserId && user.active,
+      );
+      const canOrganise =
+        organiser &&
+        (input.level === "National"
+          ? true
+          : input.level === "Regional"
+            ? Boolean(
+                input.regionId &&
+                  (organiser.regionId === input.regionId ||
+                    localChurches.some(
+                      (church) =>
+                        church.id === organiser.churchId &&
+                        church.regionId === input.regionId,
+                    )),
+              )
+            : Boolean(
+                input.regionId &&
+                  input.churchId &&
+                  userCanAccessLocation(
+                    organiser,
+                    input.regionId,
+                    input.churchId,
+                    regions,
+                    localChurches,
+                  ),
+              ));
+      if (!canOrganise) {
+        throw new OutreachManagementError(
+          "Choose active organisers within the event's access scope.",
+        );
+      }
+    }
+  }
+
+  function addEvent(input: ChurchEventInput) {
+    validateEventInput(input);
+    const event: ChurchEvent = {
+      ...input,
+      id: `event-${nextEventNumber}`,
+      name: input.name.trim(),
+      description: input.description.trim(),
+      venue: input.venue.trim(),
+      organiserUserIds: [...new Set(input.organiserUserIds)],
+      status: "Upcoming",
+    };
+    setEvents((current) => [...current, event]);
+    setNextEventNumber((current) => current + 1);
+    return event;
+  }
+
+  function updateEvent(id: string, input: ChurchEventInput) {
+    const existing = events.find((event) => event.id === id);
+    if (!existing) {
+      throw new OutreachManagementError("This event could not be found.");
+    }
+    ensureEventManagementAccess(existing);
+    if (existing.status === "Cancelled") {
+      throw new OutreachManagementError("Cancelled events cannot be edited.");
+    }
+    validateEventInput(input);
+    if (
+      input.capacity !== null &&
+      eventRegistrations.filter(
+        (registration) =>
+          registration.eventId === id &&
+          (registration.status === "Registered" ||
+            registration.status === "Attended"),
+      ).length > input.capacity
+    ) {
+      throw new OutreachManagementError(
+        "Capacity cannot be lower than the number of active registrations.",
+      );
+    }
+    setEvents((current) =>
+      current.map((event) =>
+        event.id === id
+          ? {
+              ...input,
+              id,
+              name: input.name.trim(),
+              description: input.description.trim(),
+              venue: input.venue.trim(),
+              organiserUserIds: [...new Set(input.organiserUserIds)],
+              status: event.status,
+            }
+          : event,
+      ),
+    );
+    const activeCount = eventRegistrations.filter(
+      (registration) =>
+        registration.eventId === id &&
+        (registration.status === "Registered" ||
+          registration.status === "Attended"),
+    ).length;
+    const openSeats =
+      input.capacity === null
+        ? Number.POSITIVE_INFINITY
+        : Math.max(input.capacity - activeCount, 0);
+    if (openSeats > 0 && existing.status === "Upcoming") {
+      const promotions = eventRegistrations
+        .filter(
+          (registration) =>
+            registration.eventId === id &&
+            registration.status === "Waitlisted",
+        )
+        .sort(
+          (left, right) =>
+            left.registeredAt.localeCompare(right.registeredAt) ||
+            left.id.localeCompare(right.id),
+        )
+        .slice(0, openSeats)
+        .map((registration) => registration.id);
+      if (promotions.length) {
+        const promotionIds = new Set(promotions);
+        setEventRegistrations((current) =>
+          current.map((registration) =>
+            promotionIds.has(registration.id)
+              ? { ...registration, status: "Registered" }
+              : registration,
+          ),
+        );
+      }
+    }
+  }
+
+  function setEventStatus(id: string, status: EventStatus) {
+    const event = events.find((record) => record.id === id);
+    if (!event) {
+      throw new OutreachManagementError("This event could not be found.");
+    }
+    ensureEventManagementAccess(event);
+    if (
+      event.status === "Cancelled" ||
+      (event.status === "Completed" && status !== "Completed") ||
+      (status !== "Completed" && status !== "Cancelled")
+    ) {
+      throw new OutreachManagementError(
+        "Only upcoming events can be marked completed or cancelled.",
+      );
+    }
+    setEvents((current) =>
+      current.map((record) =>
+        record.id === id ? { ...record, status } : record,
+      ),
+    );
+    if (status === "Cancelled") {
+      setEventRegistrations((current) =>
+        current.map((registration) =>
+          registration.eventId === id &&
+          (registration.status === "Registered" ||
+            registration.status === "Waitlisted")
+            ? { ...registration, status: "Cancelled" }
+            : registration,
+        ),
+      );
+    }
+  }
+
+  function getRegistrationPersonLocation(person: Member) {
+    const region = regions.find((item) => item.name === person.region);
+    const church = localChurches.find(
+      (item) =>
+        item.name === person.localChurch && item.regionId === region?.id,
+    );
+    return region && church ? { region, church } : null;
+  }
+
+  function prepareEventRegistration(
+    input: EventRegistrationInput,
+    event: ChurchEvent,
+    excludedRegistrationId?: string,
+  ) {
+    const person = input.personId
+      ? people.find((item) => item.id === input.personId)
+      : undefined;
+    if (input.personId && !person) {
+      throw new OutreachManagementError(
+        "Choose an existing member or newcomer in your access scope.",
+      );
+    }
+    if (!person && input.registrantType !== "Visitor") {
+      throw new OutreachManagementError(
+        "Select an existing person for a member or newcomer registration.",
+      );
+    }
+    if (person) {
+      const personLocation = getRegistrationPersonLocation(person);
+      if (!personLocation) {
+        throw new OutreachManagementError(
+          "The selected person's church location is unavailable.",
+        );
+      }
+      ensureLocationAccess(personLocation.region.id, personLocation.church.id);
+      if (
+        input.regionId !== personLocation.region.id ||
+        input.churchId !== personLocation.church.id
+      ) {
+        throw new OutreachManagementError(
+          "A registration must use the selected person's church location.",
+        );
+      }
+      const actualType =
+        person.recordStatus === "member" ? "Member" : "Newcomer";
+      if (input.registrantType !== actualType) {
+        throw new OutreachManagementError(
+          "The selected person's record type does not match the registration.",
+        );
+      }
+    } else {
+      const firstName = input.firstName.trim();
+      const lastName = input.lastName.trim();
+      if (!firstName || !lastName || (!input.email.trim() && !input.telephone.trim())) {
+        throw new OutreachManagementError(
+          "Enter the visitor's name and at least one contact method.",
+        );
+      }
+      const duplicate = getDuplicatePersonByContact(
+        input.email,
+        input.telephone,
+      );
+      if (duplicate) {
+        throw new OutreachManagementError(
+          "A person with those contact details already exists. Register the existing member or newcomer instead.",
+        );
+      }
+    }
+    const region = regions.find((item) => item.id === input.regionId);
+    const church = localChurches.find((item) => item.id === input.churchId);
+    if (!region || !church || church.regionId !== region.id) {
+      throw new OutreachManagementError(
+        "Choose a local church that belongs to the selected region.",
+      );
+    }
+    ensureLocationAccess(region.id, church.id);
+    if (
+      (event.level === "Regional" && event.regionId !== region.id) ||
+      (event.level === "Local Church" &&
+        (event.regionId !== region.id || event.churchId !== church.id))
+    ) {
+      throw new OutreachManagementError(
+        "The attendee's church must be within the event's location scope.",
+      );
+    }
+    if (person) {
+      const actualType =
+        person.recordStatus === "member" ? "Member" : "Newcomer";
+      if (input.registrantType !== actualType) {
+        throw new OutreachManagementError(
+          "The selected person's record type does not match the registration.",
+        );
+      }
+    }
+    const personId = person?.id ?? null;
+    const normalizedEmail = input.email.trim().toLocaleLowerCase();
+    const normalizedTelephone = input.telephone.replace(/\D/g, "");
+    const duplicateRegistration = eventRegistrations.some((registration) => {
+      if (
+        registration.id === excludedRegistrationId ||
+        registration.eventId !== event.id ||
+        registration.status === "Cancelled"
+      ) {
+        return false;
+      }
+      if (personId) return registration.personId === personId;
+      return Boolean(
+        (normalizedEmail &&
+          registration.email.toLocaleLowerCase() === normalizedEmail) ||
+          (normalizedTelephone &&
+            registration.telephone.replace(/\D/g, "") ===
+              normalizedTelephone),
+      );
+    });
+    if (duplicateRegistration) {
+      throw new OutreachManagementError(
+        "This person already has an active registration for the event.",
+      );
+    }
+    return {
+      ...input,
+      personId,
+      firstName: person?.firstName ?? input.firstName.trim(),
+      lastName: person?.lastName ?? input.lastName.trim(),
+      email: person?.email ?? input.email.trim(),
+      telephone: person?.telephone ?? input.telephone.trim(),
+      registrantType: person
+        ? person.recordStatus === "member"
+          ? ("Member" as const)
+          : ("Newcomer" as const)
+        : ("Visitor" as const),
+      referredBy: input.referredBy.trim(),
+    };
+  }
+
+  function linkNewcomerToEvent(personId: string, event: ChurchEvent) {
+    setNewcomers((current) =>
+      current.map((record) =>
+        record.personId === personId
+          ? {
+              ...record,
+              eventIds: [...new Set([...record.eventIds, event.id])],
+              referralEventId:
+                record.referralEventId ??
+                (record.firstVisitDate === event.eventDate ? event.id : null),
+            }
+          : record,
+      ),
+    );
+  }
+
+  function registerForEvent(input: EventRegistrationInput) {
+    const event = getEventOrThrow(input.eventId);
+    if (event.status !== "Upcoming") {
+      throw new OutreachManagementError(
+        "New registrations are only available for upcoming events.",
+      );
+    }
+    const prepared = prepareEventRegistration(input, event);
+    const activeCount = eventRegistrations.filter(
+      (registration) =>
+        registration.eventId === event.id &&
+        (registration.status === "Registered" ||
+          registration.status === "Attended"),
+    ).length;
+    const status: EventRegistrationStatus =
+      event.capacity !== null && activeCount >= event.capacity
+        ? "Waitlisted"
+        : "Registered";
+    const registration: EventRegistration = {
+      ...prepared,
+      id: `event-registration-${nextEventRegistrationNumber}`,
+      status,
+      registeredAt: getLocalDateString(new Date()),
+      attendedAt: "",
+    };
+    setEventRegistrations((current) => [...current, registration]);
+    setNextEventRegistrationNumber((current) => current + 1);
+    if (registration.personId) {
+      linkNewcomerToEvent(registration.personId, event);
+    }
+    return registration;
+  }
+
+  function updateEventRegistration(
+    id: string,
+    input: EventRegistrationInput,
+  ) {
+    const existing = eventRegistrations.find(
+      (registration) => registration.id === id,
+    );
+    if (!existing) {
+      throw new OutreachManagementError(
+        "This event registration could not be found.",
+      );
+    }
+    ensureEventRegistrationAccess(existing);
+    const event = getEventOrThrow(existing.eventId);
+    const prepared = prepareEventRegistration(
+      { ...input, eventId: event.id },
+      event,
+      id,
+    );
+    if (
+      existing.status === "Attended" &&
+      (prepared.personId !== existing.personId ||
+        prepared.firstName !== existing.firstName ||
+        prepared.lastName !== existing.lastName ||
+        prepared.email !== existing.email ||
+        prepared.telephone !== existing.telephone)
+    ) {
+      throw new OutreachManagementError(
+        "Attended registration identity cannot be changed; update the person's record instead.",
+      );
+    }
+    setEventRegistrations((current) =>
+      current.map((registration) =>
+        registration.id === id
+          ? { ...prepared, id, status: registration.status, registeredAt: registration.registeredAt, attendedAt: registration.attendedAt }
+          : registration,
+      ),
+    );
+    if (prepared.personId) {
+      linkNewcomerToEvent(prepared.personId, event);
+    }
+  }
+
+  function setEventRegistrationAttended(id: string) {
+    const registration = eventRegistrations.find((item) => item.id === id);
+    if (!registration) {
+      throw new OutreachManagementError(
+        "This event registration could not be found.",
+      );
+    }
+    ensureEventRegistrationAccess(registration);
+    const event = getEventOrThrow(registration.eventId);
+    if (event.status !== "Upcoming" && event.status !== "Completed") {
+      throw new OutreachManagementError(
+        "Attendance cannot be recorded for a cancelled event.",
+      );
+    }
+    if (event.eventDate > getLocalDateString(new Date())) {
+      throw new OutreachManagementError(
+        "Attendance can only be recorded on or after the event date.",
+      );
+    }
+    if (registration.status === "Cancelled") {
+      throw new OutreachManagementError(
+        "Cancelled registrations cannot be checked in.",
+      );
+    }
+    if (registration.status === "Waitlisted") {
+      throw new OutreachManagementError(
+        "Move the attendee from the waiting list before checking them in.",
+      );
+    }
+    if (registration.status === "Attended") return;
+    let personId = registration.personId;
+    let createdNewcomer = false;
+    if (!personId) {
+      const newcomer = addNewcomer({
+        person: {
+          firstName: registration.firstName,
+          lastName: registration.lastName,
+          email: registration.email,
+          telephone: registration.telephone,
+          churchRoles: [],
+        },
+        firstVisitDate: event.eventDate,
+        regionId: registration.regionId,
+        churchId: registration.churchId,
+        referralSource:
+          event.category === "Evangelism Outreach"
+            ? "Evangelism outreach"
+            : "Church event",
+        invitedBy: registration.referredBy,
+        stage: "First-time Visitor",
+        eventIds: [event.id],
+        referralEventId: event.id,
+      });
+      personId = newcomer.personId;
+      createdNewcomer = true;
+    } else {
+      linkNewcomerToEvent(personId, event);
+    }
+    const existingNewcomer = newcomers.find(
+      (newcomer) => newcomer.personId === personId,
+    );
+    const eventVisitExists = existingNewcomer?.attendanceHistory.some(
+      (attendance) =>
+        attendance.date === event.eventDate &&
+        attendance.note === event.name,
+    );
+    if (
+      !createdNewcomer &&
+      existingNewcomer &&
+      !eventVisitExists
+    ) {
+      recordAttendance(personId, event.eventDate, event.name);
+    }
+    setEventRegistrations((current) =>
+      current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              personId,
+              registrantType: people.find((person) => person.id === personId)
+                ?.recordStatus === "member"
+                ? "Member"
+                : "Newcomer",
+              status: "Attended",
+              attendedAt: event.eventDate,
+            }
+          : item,
+      ),
+    );
+  }
+
+  function cancelEventRegistration(id: string) {
+    const registration = eventRegistrations.find((item) => item.id === id);
+    if (!registration) {
+      throw new OutreachManagementError(
+        "This event registration could not be found.",
+      );
+    }
+    ensureEventRegistrationAccess(registration);
+    const event = getEventOrThrow(registration.eventId);
+    if (registration.status === "Cancelled") return;
+    setEventRegistrations((current) => {
+      const cancelled = current.map((item) =>
+        item.id === id ? { ...item, status: "Cancelled" as const } : item,
+      );
+      if (
+        registration.status === "Registered" &&
+        event.status === "Upcoming" &&
+        event.capacity !== null
+      ) {
+        const nextWaitlisted = cancelled
+          .filter(
+            (item) =>
+              item.eventId === event.id && item.status === "Waitlisted",
+          )
+          .sort((left, right) =>
+            left.registeredAt.localeCompare(right.registeredAt),
+          )[0];
+        if (nextWaitlisted) {
+          return cancelled.map((item) =>
+            item.id === nextWaitlisted.id
+              ? { ...item, status: "Registered" as const }
+              : item,
+          );
+        }
+      }
+      return cancelled;
     });
   }
 
@@ -1312,6 +2290,46 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
         "Choose an existing outreach activity.",
       );
     }
+    const linkedOutreach = input.outreachId
+      ? outreachActivities.find((activity) => activity.id === input.outreachId)
+      : undefined;
+    const existingNewcomer = excludedPersonId
+      ? newcomers.find((record) => record.personId === excludedPersonId)
+      : undefined;
+    if (
+      linkedOutreach &&
+      existingNewcomer?.outreachId !== linkedOutreach.id &&
+      (linkedOutreach.regionId !== input.regionId ||
+        linkedOutreach.churchId !== input.churchId)
+    ) {
+      throw new OutreachManagementError(
+        "The newcomer and outreach must belong to the same local church.",
+      );
+    }
+    const eventIds = new Set([
+      ...(input.eventIds ?? []),
+      ...(input.referralEventId ? [input.referralEventId] : []),
+      ...(linkedOutreach?.eventId ? [linkedOutreach.eventId] : []),
+    ]);
+    for (const eventId of eventIds) {
+      const event = getEventOrThrow(eventId);
+      if (
+        existingNewcomer?.eventIds.includes(eventId) ||
+        existingNewcomer?.referralEventId === eventId
+      ) {
+        continue;
+      }
+      if (
+        (event.level === "Regional" && event.regionId !== input.regionId) ||
+        (event.level === "Local Church" &&
+          (event.regionId !== input.regionId ||
+            event.churchId !== input.churchId))
+      ) {
+        throw new OutreachManagementError(
+          "Linked events must be within the newcomer's church or region.",
+        );
+      }
+    }
   }
 
   function addMember(input: MemberInput) {
@@ -1417,6 +2435,26 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
       membershipNotes: "",
       requirements: getMembershipRequirements(input.churchId),
       outreachId: input.outreachId ?? null,
+      eventIds: [
+        ...new Set([
+          ...(input.eventIds ?? []),
+          ...(input.referralEventId ? [input.referralEventId] : []),
+          ...(input.outreachId
+            ? [
+                outreachActivities.find(
+                  (activity) => activity.id === input.outreachId,
+                )?.eventId,
+              ].filter((eventId): eventId is string => Boolean(eventId))
+            : []),
+        ]),
+      ],
+      referralEventId:
+        input.referralEventId ??
+        (input.outreachId
+          ? outreachActivities.find(
+              (activity) => activity.id === input.outreachId,
+            )?.eventId ?? null
+          : null),
     };
     setPeople((current) => [...current, person]);
     setNewcomers((current) => [...current, newcomer]);
@@ -1490,6 +2528,30 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
                 input.outreachId !== undefined
                   ? input.outreachId
                   : record.outreachId,
+              eventIds: [
+                ...new Set([
+                  ...record.eventIds,
+                  ...(input.eventIds ?? []),
+                  ...(input.referralEventId ? [input.referralEventId] : []),
+                  ...(input.outreachId
+                    ? [
+                        outreachActivities.find(
+                          (activity) => activity.id === input.outreachId,
+                        )?.eventId,
+                      ].filter((eventId): eventId is string =>
+                        Boolean(eventId),
+                      )
+                    : []),
+                ]),
+              ],
+              referralEventId:
+                input.referralEventId ??
+                record.referralEventId ??
+                (input.outreachId
+                  ? outreachActivities.find(
+                      (activity) => activity.id === input.outreachId,
+                    )?.eventId ?? null
+                  : null),
               requirements:
                 record.churchId === input.churchId
                   ? record.requirements
@@ -1809,6 +2871,19 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
       );
     }
     ensureLocationAccess(input.regionId, input.churchId);
+    if (input.eventId) {
+      const event = getEventOrThrow(input.eventId);
+      if (
+        (event.level === "Regional" && event.regionId !== input.regionId) ||
+        (event.level === "Local Church" &&
+          (event.regionId !== input.regionId ||
+            event.churchId !== input.churchId))
+      ) {
+        throw new OutreachManagementError(
+          "Link outreach only to an event in the same church or region.",
+        );
+      }
+    }
     for (const count of [
       input.peopleReached,
       input.newConverts,
@@ -1917,6 +2992,30 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
       followUpConsent: input.followUpConsent,
       outreachId: activity.id,
     });
+    if (activity.eventId) {
+      const event = getEventOrThrow(activity.eventId);
+      const person = people.find((record) => record.id === newcomer.personId);
+      setEventRegistrations((current) => [
+        ...current,
+        {
+          id: `event-registration-${nextEventRegistrationNumber}`,
+          eventId: event.id,
+          personId: newcomer.personId,
+          firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(),
+          email: input.email.trim(),
+          telephone: input.telephone.trim(),
+          regionId: activity.regionId,
+          churchId: activity.churchId,
+          registrantType: person?.recordStatus === "member" ? "Member" : "Newcomer",
+          referredBy: "",
+          status: "Attended",
+          registeredAt: activity.activityDate,
+          attendedAt: activity.activityDate,
+        },
+      ]);
+      setNextEventRegistrationNumber((current) => current + 1);
+    }
     if (input.followUpConsent) {
       const followUp: FollowUpRecord = {
         id: `follow-up-${nextFollowUpNumber}`,
@@ -2238,6 +3337,27 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
           : record,
       ),
     );
+    setEvents((current) =>
+      current.map((event) =>
+        event.level === "Local Church" && event.churchId === id
+          ? { ...event, regionId: input.regionId }
+          : event,
+      ),
+    );
+    setEventRegistrations((current) =>
+      current.map((registration) =>
+        registration.churchId === id
+          ? { ...registration, regionId: input.regionId }
+          : registration,
+      ),
+    );
+    setOutreachActivities((current) =>
+      current.map((activity) =>
+        activity.churchId === id
+          ? { ...activity, regionId: input.regionId }
+          : activity,
+      ),
+    );
   }
 
   return (
@@ -2256,6 +3376,15 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
         newcomers: visibleNewcomers,
         followUps: visibleFollowUps,
         outreachActivities: visibleOutreachActivities,
+        events: visibleEvents,
+        eventRegistrations: visibleEventRegistrations,
+        addEvent,
+        updateEvent,
+        setEventStatus,
+        registerForEvent,
+        updateEventRegistration,
+        setEventRegistrationAttended,
+        cancelEventRegistration,
         addNewcomer,
         updateNewcomer,
         recordAttendance,

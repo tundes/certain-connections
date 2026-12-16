@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Icon } from "../components/icons";
 import {
+  userCanAccessLocation,
   useChurchNetwork,
   type Member,
 } from "../members/member-store";
@@ -196,7 +197,7 @@ function ReportChart({
 }
 
 export default function ReportsDashboard() {
-  const { members, regions, localChurches } = useChurchNetwork();
+  const { members, regions, localChurches, currentUser } = useChurchNetwork();
   const [regionFilter, setRegionFilter] = useState("");
   const [churchFilter, setChurchFilter] = useState("");
   const [datePreset, setDatePreset] =
@@ -204,28 +205,108 @@ export default function ReportsDashboard() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  const regionNameById = useMemo(
-    () => new Map(regions.map((region) => [region.id, region.name])),
-    [regions],
+  const isNationalAdministrator =
+    currentUser.role === "National Administrator";
+  const isRegionalUser = [
+    "Regional Overseer",
+    "Regional Administrator",
+  ].includes(currentUser.role);
+  const isLocalChurchUser = !isNationalAdministrator && !isRegionalUser;
+  const assignedRegion = regions.find(
+    (region) => region.id === currentUser.regionId,
   );
-  const availableChurches = localChurches.filter(
+  const assignedChurch = localChurches.find(
+    (church) => church.id === currentUser.churchId,
+  );
+  const allowedRegions = isNationalAdministrator
+    ? regions
+    : isRegionalUser
+      ? assignedRegion
+        ? [assignedRegion]
+        : []
+      : assignedChurch
+        ? regions.filter((region) => region.id === assignedChurch.regionId)
+        : [];
+  const allowedChurches = isNationalAdministrator
+    ? localChurches
+    : isRegionalUser && assignedRegion
+      ? localChurches.filter((church) => church.regionId === assignedRegion.id)
+      : assignedChurch
+        ? [assignedChurch]
+        : [];
+  const allowedRegionIds = new Set(allowedRegions.map((region) => region.id));
+  const allowedChurchIds = new Set(
+    allowedChurches.map((church) => church.id),
+  );
+  const requestedRegionId = isNationalAdministrator
+    ? allowedRegions.some((region) => region.id === regionFilter)
+      ? regionFilter
+      : ""
+    : isRegionalUser
+      ? assignedRegion?.id ?? ""
+      : assignedChurch?.regionId ?? "";
+  const availableChurches = allowedChurches.filter(
     (church) =>
-      !regionFilter || regionNameById.get(church.regionId) === regionFilter,
+      (!requestedRegionId || church.regionId === requestedRegionId),
   );
+  const requestedChurch = availableChurches.find(
+    (church) => church.id === churchFilter,
+  );
+  const selectedChurch = isLocalChurchUser
+    ? assignedChurch
+    : requestedChurch;
+  const selectedChurchId = selectedChurch?.id ?? "";
+  const selectedRegionId =
+    requestedRegionId || selectedChurch?.regionId || "";
+  const selectedRegion = allowedRegions.find(
+    (region) => region.id === selectedRegionId,
+  );
+  const roleScopedMembers = members.filter((member) => {
+    const region = regions.find((item) => item.name === member.region);
+    const church = region
+      ? localChurches.find(
+          (item) =>
+            item.regionId === region.id && item.name === member.localChurch,
+        )
+      : undefined;
+    return Boolean(
+      region &&
+        church &&
+        allowedRegionIds.has(region.id) &&
+        allowedChurchIds.has(church.id) &&
+        userCanAccessLocation(
+          currentUser,
+          region.id,
+          church.id,
+          regions,
+          localChurches,
+        ),
+    );
+  });
   const hasInvalidDateRange = Boolean(
     startDate && endDate && startDate > endDate,
   );
-  const dateFilteredMembers = members.filter(
+  const dateFilteredMembers = roleScopedMembers.filter(
     (member) =>
       !hasInvalidDateRange &&
       (!startDate || member.joinedAt >= startDate) &&
       (!endDate || member.joinedAt <= endDate),
   );
-  const filteredMembers = dateFilteredMembers.filter(
-    (member) =>
-      (!regionFilter || member.region === regionFilter) &&
-      (!churchFilter || member.localChurch === churchFilter),
-  );
+  const filteredMembers = dateFilteredMembers.filter((member) => {
+    const region = regions.find((item) => item.name === member.region);
+    const church = region
+      ? localChurches.find(
+          (item) =>
+            item.regionId === region.id && item.name === member.localChurch,
+        )
+      : undefined;
+    return Boolean(
+      region &&
+        church &&
+        (!selectedRegionId || region.id === selectedRegionId) &&
+        (!selectedChurchId || church.id === selectedChurchId),
+    );
+  });
   const dateRangeDescription =
     datePreset === "all-time"
       ? "All time"
@@ -237,30 +318,28 @@ export default function ReportsDashboard() {
             ? `Through ${endDate}`
             : "Select dates";
 
-  const selectedChurch = localChurches.find(
-    (church) => church.name === churchFilter,
-  );
-  const selectedRegionName =
-    regionFilter ||
-    regions.find((region) => region.id === selectedChurch?.regionId)?.name ||
-    "";
-  const membershipScope = churchFilter || selectedRegionName || "National";
-  const regionsInScope = selectedRegionName
-    ? regions.filter((region) => region.name === selectedRegionName)
-    : regions;
-  const churchesInScope = churchFilter
-    ? localChurches.filter((church) => church.name === churchFilter)
-    : selectedRegionName
-      ? localChurches.filter(
-          (church) => regionNameById.get(church.regionId) === selectedRegionName,
-        )
-      : localChurches;
+  const membershipScope =
+    selectedChurch?.name ??
+    selectedRegion?.name ??
+    (isNationalAdministrator ? "National" : "Assigned scope");
+  const regionsInScope = isLocalChurchUser
+    ? []
+    : selectedRegionId
+      ? allowedRegions.filter((region) => region.id === selectedRegionId)
+      : allowedRegions;
+  const churchesInScope = selectedChurchId
+    ? allowedChurches.filter((church) => church.id === selectedChurchId)
+    : selectedRegionId
+      ? allowedChurches.filter((church) => church.regionId === selectedRegionId)
+      : allowedChurches;
 
-  const membersByRegion = countBy(
-    filteredMembers,
-    (member) => member.region,
-    regionsInScope.map((region) => region.name),
-  );
+  const membersByRegion = isLocalChurchUser
+    ? []
+    : countBy(
+        filteredMembers,
+        (member) => member.region,
+        regionsInScope.map((region) => region.name),
+      );
   const membersByChurch = countBy(
     filteredMembers,
     (member) => member.localChurch,
@@ -291,12 +370,62 @@ export default function ReportsDashboard() {
     (member) => member.workArea,
     workAreaGroups,
   );
-  const regionsRepresented = new Set(
-    filteredMembers.map((member) => member.region).filter(Boolean),
-  ).size;
   const churchesRepresented = new Set(
     filteredMembers.map((member) => member.localChurch).filter(Boolean),
   ).size;
+  const regionsRepresented = new Set(
+    filteredMembers.map((member) => member.region).filter(Boolean),
+  ).size;
+  const summaryStatistics = isNationalAdministrator
+    ? [
+        {
+          label: "Members in current view",
+          value: filteredMembers.length,
+          note: dateRangeDescription,
+          icon: "members" as const,
+          accent: "bg-[#eaf2ec] text-[#3a705b]",
+        },
+        {
+          label: "Regions represented",
+          value: regionsRepresented,
+          note: "In current view",
+          icon: "regions" as const,
+          accent: "bg-[#edf0f7] text-[#6475a1]",
+        },
+        {
+          label: "Local churches represented",
+          value: churchesRepresented,
+          note: "In current view",
+          icon: "churches" as const,
+          accent: "bg-[#f4edf1] text-[#8c6178]",
+        },
+      ]
+    : isRegionalUser
+      ? [
+          {
+            label: "Members in your region",
+            value: filteredMembers.length,
+            note: dateRangeDescription,
+            icon: "members" as const,
+            accent: "bg-[#eaf2ec] text-[#3a705b]",
+          },
+          {
+            label: "Local churches represented",
+            value: churchesRepresented,
+            note: "In your region",
+            icon: "churches" as const,
+            accent: "bg-[#edf0f7] text-[#6475a1]",
+          },
+        ]
+      : [
+          {
+            label: "Members at your church",
+            value: filteredMembers.length,
+            note: dateRangeDescription,
+            icon: "members" as const,
+            accent: "bg-[#eaf2ec] text-[#3a705b]",
+          },
+        ];
 
   function handleDatePresetChange(value: string) {
     if (!isDateRangePreset(value)) return;
@@ -308,10 +437,22 @@ export default function ReportsDashboard() {
   }
 
   function exportReport() {
+    const regionFilterLabel =
+      selectedRegion?.name ?? "All regions";
+    const churchFilterLabel =
+      selectedChurch?.name ??
+      (isRegionalUser
+        ? `All local churches in ${assignedRegion?.name ?? "your region"}`
+        : "All local churches");
+    const assignedScopeLabel = isNationalAdministrator
+      ? "national"
+      : isRegionalUser
+        ? `region ${assignedRegion?.name ?? ""}`.trim()
+        : `church ${assignedChurch?.name ?? ""}`.trim();
     const rows: (string | number)[][] = [
       ["Report", "Category", "Member count"],
-      ["Filters", "Region", regionFilter || "All regions"],
-      ["Filters", "Local church", churchFilter || "All local churches"],
+      ["Filters", "Region", regionFilterLabel],
+      ["Filters", "Local church", churchFilterLabel],
       [
         "Filters",
         "Date range preset",
@@ -322,7 +463,7 @@ export default function ReportsDashboard() {
       ["Filters", "End date", endDate || "No limit"],
       [
         "Membership",
-        "National members in selected date range",
+        `Members within ${assignedScopeLabel} scope during selected dates`,
         dateFilteredMembers.length,
       ],
       [
@@ -364,7 +505,11 @@ export default function ReportsDashboard() {
             Reporting &amp; demographics
           </h1>
           <p className="mt-2 text-sm leading-6 text-[#748078]">
-            Explore membership totals and member demographics across your network.
+            {isNationalAdministrator
+              ? "Explore membership totals and demographics across the national network."
+              : isRegionalUser
+                ? `Explore membership totals and demographics within ${assignedRegion?.name ?? "your assigned region"}.`
+                : `Explore membership totals and demographics at ${assignedChurch?.name ?? "your assigned church"}.`}
           </p>
         </div>
         <button
@@ -388,45 +533,61 @@ export default function ReportsDashboard() {
         aria-label="Report filters"
         className="mb-5 rounded-2xl border border-[#e8ebe6] bg-white p-4 shadow-[0_2px_8px_rgba(27,48,37,0.025)] sm:p-5"
       >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
-              Region
-            </span>
-            <select
-              className={fieldClassName}
-              onChange={(event) => {
-                setRegionFilter(event.target.value);
-                setChurchFilter("");
-              }}
-              value={regionFilter}
-            >
-              <option value="">All regions</option>
-              {regions.map((region) => (
-                <option key={region.id} value={region.name}>
-                  {region.name}
+        <div
+          className={`grid gap-3 sm:grid-cols-2 ${
+            isNationalAdministrator
+              ? "xl:grid-cols-3"
+              : isRegionalUser
+                ? "xl:grid-cols-4"
+                : "xl:grid-cols-3"
+          }`}
+        >
+          {isNationalAdministrator && (
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
+                Region
+              </span>
+              <select
+                className={fieldClassName}
+                onChange={(event) => {
+                  setRegionFilter(event.target.value);
+                  setChurchFilter("");
+                }}
+                value={requestedRegionId}
+              >
+                <option value="">All regions</option>
+                {allowedRegions.map((region) => (
+                  <option key={region.id} value={region.id}>
+                    {region.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!isLocalChurchUser && (
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
+                Local church
+              </span>
+              <select
+                className={fieldClassName}
+                disabled={!availableChurches.length}
+                onChange={(event) => setChurchFilter(event.target.value)}
+                value={selectedChurchId}
+              >
+                <option value="">
+                  {isRegionalUser
+                    ? `All local churches in ${assignedRegion?.name ?? "your region"}`
+                    : "All local churches"}
                 </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
-              Local church
-            </span>
-            <select
-              className={fieldClassName}
-              disabled={!availableChurches.length}
-              onChange={(event) => setChurchFilter(event.target.value)}
-              value={churchFilter}
-            >
-              <option value="">All local churches</option>
-              {availableChurches.map((church) => (
-                <option key={church.id} value={church.name}>
-                  {church.name}
-                </option>
-              ))}
-            </select>
-          </label>
+                {availableChurches.map((church) => (
+                  <option key={church.id} value={church.id}>
+                    {church.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
               Date range
@@ -479,7 +640,9 @@ export default function ReportsDashboard() {
             Start date must be on or before the end date.
           </p>
         )}
-        {(regionFilter || churchFilter || datePreset !== "all-time") && (
+        {((isNationalAdministrator && (regionFilter || churchFilter)) ||
+          (isRegionalUser && churchFilter) ||
+          datePreset !== "all-time") && (
           <button
             className="mt-3 text-xs font-medium text-[#3c7054] transition hover:text-[#234b37]"
             onClick={() => {
@@ -505,37 +668,16 @@ export default function ReportsDashboard() {
             Current view: {membershipScope}
           </span>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            {
-              label: "National membership",
-              value: dateFilteredMembers.length,
-              note: dateRangeDescription,
-              icon: "members" as const,
-              accent: "bg-[#eaf2ec] text-[#3a705b]",
-            },
-            {
-              label: "Members in current view",
-              value: filteredMembers.length,
-              note: membershipScope,
-              icon: "trend" as const,
-              accent: "bg-[#f5efe2] text-[#9b7540]",
-            },
-            {
-              label: "Regions represented",
-              value: regionsRepresented,
-              note: "In current view",
-              icon: "regions" as const,
-              accent: "bg-[#edf0f7] text-[#6475a1]",
-            },
-            {
-              label: "Local churches represented",
-              value: churchesRepresented,
-              note: "In current view",
-              icon: "churches" as const,
-              accent: "bg-[#f4edf1] text-[#8c6178]",
-            },
-          ].map((statistic) => (
+        <div
+          className={`grid gap-4 sm:grid-cols-2 ${
+            isNationalAdministrator
+              ? "xl:grid-cols-3"
+              : isRegionalUser
+                ? "xl:grid-cols-2"
+                : "xl:grid-cols-1"
+          }`}
+        >
+          {summaryStatistics.map((statistic) => (
             <article
               className="rounded-2xl border border-[#e8ebe6] bg-white p-5 shadow-[0_2px_8px_rgba(27,48,37,0.025)]"
               key={statistic.label}
@@ -572,11 +714,17 @@ export default function ReportsDashboard() {
             Membership by location
           </h2>
           <p className="mt-1 text-xs text-[#879189]">
-            Member totals by region and local church for the selected filters.
+            Member totals within your accessible reporting scope and selected filters.
           </p>
         </div>
-        <div className="grid gap-4 xl:grid-cols-2">
-          <ReportChart title="Members by region" rows={membersByRegion} />
+        <div
+          className={`grid gap-4 ${
+            isLocalChurchUser ? "xl:grid-cols-1" : "xl:grid-cols-2"
+          }`}
+        >
+          {!isLocalChurchUser && (
+            <ReportChart title="Members by region" rows={membersByRegion} />
+          )}
           <ReportChart
             title="Members by local church"
             rows={membersByChurch}

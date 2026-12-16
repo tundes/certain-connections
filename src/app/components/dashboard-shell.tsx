@@ -15,6 +15,7 @@ const navigationItems: {
   { label: "Newcomers", href: "/newcomers", icon: "members" },
   { label: "Follow-ups", href: "/follow-ups", icon: "calendar" },
   { label: "Evangelism outreach", href: "/outreach", icon: "sparkles" },
+  { label: "Events & registration", href: "/events", icon: "calendar" },
   { label: "Reports", href: "/reports", icon: "trend" },
   { label: "Regions", href: "/regions", icon: "regions" },
   { label: "Local churches", href: "/churches", icon: "churches" },
@@ -76,6 +77,22 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { users, currentUser, setCurrentUserId } = useChurchNetwork();
+  const rolePreviewUsers = users
+    .filter((user) => user.active)
+    .reduce<typeof users>((representatives, user) => {
+      const roleIndex = representatives.findIndex(
+        (representative) => representative.role === user.role,
+      );
+      if (roleIndex === -1) {
+        return [...representatives, user];
+      }
+      if (user.id !== currentUser.id) {
+        return representatives;
+      }
+      return representatives.map((representative, index) =>
+        index === roleIndex ? user : representative,
+      );
+    }, []);
   const initials = currentUser.name
     .split(" ")
     .map((part) => part[0])
@@ -118,13 +135,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               onChange={(event) => setCurrentUserId(event.target.value)}
               value={currentUser.id}
             >
-              {users
-                .filter((user) => user.active)
-                .map((user) => (
-                  <option className="text-[#304137]" key={user.id} value={user.id}>
-                    {user.name} · {user.role}
-                  </option>
-                ))}
+              {rolePreviewUsers.map((user) => (
+                <option className="text-[#304137]" key={user.id} value={user.id}>
+                  {user.name} · {user.role}
+                </option>
+              ))}
             </select>
           </label>
           <p className="mb-4 text-[10px] text-white/45">
@@ -179,13 +194,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 onChange={(event) => setCurrentUserId(event.target.value)}
                 value={currentUser.id}
               >
-                {users
-                  .filter((user) => user.active)
-                  .map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.name} · {user.role}
-                    </option>
-                  ))}
+                {rolePreviewUsers.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.name} · {user.role}
+                  </option>
+                ))}
               </select>
             </label>
             <p className="mt-1 text-[10px] text-[#929b94]">

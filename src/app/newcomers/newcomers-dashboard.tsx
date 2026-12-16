@@ -11,6 +11,7 @@ import {
   useChurchNetwork,
   userCanAccessLocation,
   type AttendanceStatus,
+  type ChurchEvent,
   type MembershipDecision,
   type MembershipRequirementStatus,
   type NewcomerInput,
@@ -67,6 +68,8 @@ type NewcomerDraft = {
   assignedToUserId: string;
   followUpConsent: boolean;
   outreachId: string | null;
+  eventIds: string[];
+  referralEventId: string;
 };
 
 function getDraft(
@@ -108,6 +111,8 @@ function getDraft(
       : defaultAssignee,
     followUpConsent: newcomer?.followUpConsent ?? false,
     outreachId: newcomer?.outreachId ?? null,
+    eventIds: newcomer?.eventIds ?? [],
+    referralEventId: newcomer?.referralEventId ?? "",
   };
 }
 
@@ -131,6 +136,7 @@ function NewcomerForm({
   newcomer,
   person,
   members,
+  events,
   regions,
   churches,
   users,
@@ -141,6 +147,7 @@ function NewcomerForm({
   newcomer?: NewcomerRecord;
   person?: ReturnType<typeof useChurchNetwork>["people"][number];
   members: ReturnType<typeof useChurchNetwork>["members"];
+  events: ChurchEvent[];
   regions: ReturnType<typeof useChurchNetwork>["regions"];
   churches: ReturnType<typeof useChurchNetwork>["localChurches"];
   users: ReturnType<typeof useChurchNetwork>["users"];
@@ -162,6 +169,14 @@ function NewcomerForm({
   const [activeInviterIndex, setActiveInviterIndex] = useState(0);
   const availableChurches = churches.filter(
     (church) => church.regionId === values.regionId,
+  );
+  const availableEvents = events.filter(
+    (event) =>
+      event.level === "National" ||
+      (event.level === "Regional" && event.regionId === values.regionId) ||
+      (event.level === "Local Church" &&
+        event.regionId === values.regionId &&
+        event.churchId === values.churchId),
   );
   const availableUsers = users.filter(
     (user) =>
@@ -263,6 +278,8 @@ function NewcomerForm({
       assignedToUserId: values.assignedToUserId || null,
       followUpConsent: values.followUpConsent,
       outreachId: values.outreachId,
+      eventIds: values.eventIds,
+      referralEventId: values.referralEventId || null,
     });
     if (message) {
       setError(message);
@@ -443,6 +460,64 @@ function NewcomerForm({
             ))}
           </select>
         </label>
+        <label className="block sm:col-span-2">
+          <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
+            Event that introduced them
+          </span>
+          <select
+            className={fieldClassName}
+            onChange={(event) => {
+              const referralEventId = event.target.value;
+              setValues((current) => ({
+                ...current,
+                referralEventId,
+                eventIds: referralEventId
+                  ? [...new Set([...current.eventIds, referralEventId])]
+                  : current.eventIds,
+              }));
+            }}
+            value={values.referralEventId}
+          >
+            <option value="">Not linked to an event</option>
+            {availableEvents.map((event) => (
+              <option key={event.id} value={event.id}>
+                {event.name} · {formatDate(event.eventDate)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {availableEvents.length > 0 && (
+          <fieldset className="rounded-xl border border-[#edf0ec] p-4 sm:col-span-2">
+            <legend className="px-1 text-xs font-medium text-[#58675e]">
+              Events attended or linked
+            </legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {availableEvents.map((event) => (
+                <label
+                  className="flex items-start gap-2 text-xs text-[#536259]"
+                  key={event.id}
+                >
+                  <input
+                    checked={values.eventIds.includes(event.id)}
+                    onChange={(change) =>
+                      setValues((current) => ({
+                        ...current,
+                        eventIds: change.target.checked
+                          ? [...new Set([...current.eventIds, event.id])]
+                          : current.eventIds.filter((id) => id !== event.id),
+                      }))
+                    }
+                    disabled={values.referralEventId === event.id}
+                    type="checkbox"
+                  />
+                  <span>
+                    {event.name} · {formatDate(event.eventDate)}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <div className="block sm:col-span-2">
           <label className="mb-1.5 block text-xs font-medium text-[#58675e]">
             Invited by
@@ -698,6 +773,7 @@ function NewcomerDetails({
   newcomer,
   person,
   members,
+  events,
   users,
   regions,
   churches,
@@ -714,6 +790,7 @@ function NewcomerDetails({
   newcomer: NewcomerRecord;
   person: ReturnType<typeof useChurchNetwork>["people"][number];
   members: ReturnType<typeof useChurchNetwork>["members"];
+  events: ChurchEvent[];
   users: ReturnType<typeof useChurchNetwork>["users"];
   regions: ReturnType<typeof useChurchNetwork>["regions"];
   churches: ReturnType<typeof useChurchNetwork>["localChurches"];
@@ -745,6 +822,12 @@ function NewcomerDetails({
   const region = regions.find((item) => item.id === newcomer.regionId);
   const church = churches.find((item) => item.id === newcomer.churchId);
   const invitedByName = getInvitedByName(newcomer, members) || "Not recorded";
+  const referralEvent = events.find(
+    (event) => event.id === newcomer.referralEventId,
+  );
+  const linkedEvents = events.filter((event) =>
+    newcomer.eventIds.includes(event.id),
+  );
   const assignee = users.find((item) => item.id === newcomer.assignedToUserId);
   const approver = users.find(
     (item) => item.id === newcomer.approvedByUserId,
@@ -811,6 +894,23 @@ function NewcomerDetails({
             ["Region", region?.name ?? "Unavailable"],
             ["Local church", church?.name ?? "Unavailable"],
             ["Referral source", newcomer.referralSource],
+            [
+              "Introduced at",
+              referralEvent
+                ? `${referralEvent.name} · ${formatDate(referralEvent.eventDate)}`
+                : "Not linked to an event",
+            ],
+            [
+              "Linked events",
+              linkedEvents.length
+                ? linkedEvents
+                    .map(
+                      (event) =>
+                        `${event.name} · ${formatDate(event.eventDate)}`,
+                    )
+                    .join(", ")
+                : "None",
+            ],
             ["Invited by", invitedByName],
             ["Follow-up owner", assignee?.name ?? "Not assigned"],
             ["Visits recorded", newcomer.attendanceHistory.length],
@@ -1091,6 +1191,7 @@ export default function NewcomersDashboard() {
     people,
     members,
     newcomers,
+    events,
     regions,
     localChurches,
     users,
@@ -1381,6 +1482,14 @@ export default function NewcomersDashboard() {
               const outreach = outreachActivities.find(
                 (item) => item.id === newcomer.outreachId,
               );
+              const referralEvent = events.find(
+                (event) => event.id === newcomer.referralEventId,
+              );
+              const otherLinkedEvents = events.filter(
+                (event) =>
+                  newcomer.eventIds.includes(event.id) &&
+                  event.id !== newcomer.referralEventId,
+              );
               return (
                 <article
                   className="rounded-xl border border-[#edf0ec] p-4 sm:p-5"
@@ -1406,7 +1515,24 @@ export default function NewcomersDashboard() {
                         <span>{newcomer.attendanceHistory.length} visits</span>
                         <span>{assignee?.name ?? "Unassigned"}</span>
                         {invitedByName && <span>Invited by {invitedByName}</span>}
-                        {outreach && <span>From {outreach.name}</span>}
+                        {referralEvent && (
+                          <span>
+                            Introduced at {referralEvent.name} ·{" "}
+                            {formatDate(referralEvent.eventDate)}
+                          </span>
+                        )}
+                        {outreach &&
+                          outreach.eventId !== referralEvent?.id && (
+                            <span>From {outreach.name}</span>
+                          )}
+                        {otherLinkedEvents.length > 0 && (
+                          <span>
+                            Linked events:{" "}
+                            {otherLinkedEvents
+                              .map((event) => event.name)
+                              .join(", ")}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex shrink-0 gap-2">
@@ -1450,6 +1576,7 @@ export default function NewcomersDashboard() {
           <NewcomerForm
             churches={accessibleChurches}
             currentUserId={currentUser.id}
+            events={events}
             members={members}
             newcomer={editingId !== "new" ? editingNewcomer : undefined}
             onCancel={() => setEditingId("")}
@@ -1464,6 +1591,7 @@ export default function NewcomersDashboard() {
         <NewcomerDetails
           churches={localChurches}
           currentUser={currentUser}
+          events={events}
           members={members}
           newcomer={selectedNewcomer}
           onClose={() => setViewingId("")}
