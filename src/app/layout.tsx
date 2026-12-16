@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { DashboardShell } from "./components/dashboard-shell";
-import { ChurchNetworkProvider } from "./members/member-store";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Church Network | Membership Administration",
+  title: "Deeper Life Connect | Membership Administration",
   description:
     "An administrative overview of members, regions, and local churches.",
 };
@@ -27,9 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <ChurchNetworkProvider>
-          <DashboardShell>{children}</DashboardShell>
-        </ChurchNetworkProvider>
+        {children}
       </body>
     </html>
   );
