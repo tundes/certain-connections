@@ -127,6 +127,7 @@ export type NewcomerRecord = {
   churchId: string;
   referralSource: ReferralSource;
   invitedBy: string;
+  invitedByMemberId?: string | null;
   stage: NewcomerStage;
   attendanceStatus: AttendanceStatus;
   attendanceHistory: AttendanceRecord[];
@@ -149,6 +150,7 @@ export type NewcomerInput = {
   churchId: string;
   referralSource: ReferralSource;
   invitedBy: string;
+  invitedByMemberId?: string | null;
   stage?: NewcomerStage;
   attendanceStatus?: AttendanceStatus;
   assignedToUserId?: string | null;
@@ -1253,6 +1255,48 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
       );
     }
     ensureLocationAccess(input.regionId, input.churchId);
+    if (input.invitedByMemberId) {
+      const inviter = people.find(
+        (person) =>
+          person.id === input.invitedByMemberId &&
+          person.recordStatus === "member",
+      );
+      const inviterRegion = inviter
+        ? regions.find((item) => item.name === inviter.region)
+        : undefined;
+      const inviterChurch = inviter
+        ? localChurches.find(
+            (item) =>
+              item.name === inviter.localChurch &&
+              item.regionId === inviterRegion?.id,
+          )
+        : undefined;
+      const existingLink = excludedPersonId
+        ? newcomers.some(
+            (record) =>
+              record.personId === excludedPersonId &&
+              record.invitedByMemberId === input.invitedByMemberId,
+          )
+        : false;
+      if (
+        !inviter ||
+        !inviterRegion ||
+        !inviterChurch ||
+        inviterRegion.id !== input.regionId ||
+        (!userCanAccessLocation(
+          currentUser,
+          inviterRegion.id,
+          inviterChurch.id,
+          regions,
+          localChurches,
+        ) &&
+          !existingLink)
+      ) {
+        throw new OutreachManagementError(
+          "Choose an existing member from the selected region within your access scope.",
+        );
+      }
+    }
     if (input.assignedToUserId) {
       ensureAssigneeAccess(
         input.assignedToUserId,
@@ -1353,7 +1397,8 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
       regionId: input.regionId,
       churchId: input.churchId,
       referralSource: input.referralSource,
-      invitedBy: input.invitedBy.trim(),
+      invitedBy: input.invitedByMemberId ? "" : input.invitedBy.trim(),
+      invitedByMemberId: input.invitedByMemberId ?? null,
       stage: input.stage ?? "First-time Visitor",
       attendanceStatus: input.attendanceStatus ?? "active",
       attendanceHistory: [
@@ -1430,7 +1475,8 @@ export function ChurchNetworkProvider({ children }: { children: ReactNode }) {
               regionId: input.regionId,
               churchId: input.churchId,
               referralSource: input.referralSource,
-              invitedBy: input.invitedBy.trim(),
+              invitedBy: input.invitedByMemberId ? "" : input.invitedBy.trim(),
+              invitedByMemberId: input.invitedByMemberId ?? null,
               stage: input.stage ?? record.stage,
               attendanceStatus:
                 input.attendanceStatus ?? record.attendanceStatus,

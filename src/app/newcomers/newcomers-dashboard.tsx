@@ -58,6 +58,10 @@ type NewcomerDraft = {
   firstVisitDate: string;
   referralSource: ReferralSource;
   invitedBy: string;
+  invitedByMemberId: string;
+  invitedByMode: "member" | "other";
+  invitedBySearch: string;
+  invitedByScope: "church" | "region";
   stage: NewcomerStage;
   attendanceStatus: AttendanceStatus;
   assignedToUserId: string;
@@ -71,6 +75,7 @@ function getDraft(
   defaultRegionId: string,
   defaultChurchId: string,
   defaultAssignee: string,
+  members: ReturnType<typeof useChurchNetwork>["members"],
 ): NewcomerDraft {
   return {
     firstName: person?.firstName ?? "",
@@ -88,6 +93,14 @@ function getDraft(
     firstVisitDate: newcomer?.firstVisitDate ?? todayString(),
     referralSource: newcomer?.referralSource ?? "Personal invitation",
     invitedBy: newcomer?.invitedBy ?? "",
+    invitedByMemberId: newcomer?.invitedByMemberId ?? "",
+    invitedByMode: newcomer?.invitedByMemberId
+      ? "member"
+      : newcomer?.invitedBy
+        ? "other"
+        : "member",
+    invitedBySearch: getInvitedByName(newcomer, members),
+    invitedByScope: "church",
     stage: newcomer?.stage ?? "First-time Visitor",
     attendanceStatus: newcomer?.attendanceStatus ?? "active",
     assignedToUserId: newcomer
@@ -98,9 +111,26 @@ function getDraft(
   };
 }
 
+function getInvitedByName(
+  newcomer: NewcomerRecord | undefined,
+  members: ReturnType<typeof useChurchNetwork>["members"],
+) {
+  if (!newcomer) return "";
+  if (newcomer.invitedByMemberId) {
+    const member = members.find(
+      (item) => item.id === newcomer.invitedByMemberId,
+    );
+    return member
+      ? `${member.firstName} ${member.lastName}`
+      : "Linked member";
+  }
+  return newcomer.invitedBy;
+}
+
 function NewcomerForm({
   newcomer,
   person,
+  members,
   regions,
   churches,
   users,
@@ -110,6 +140,7 @@ function NewcomerForm({
 }: {
   newcomer?: NewcomerRecord;
   person?: ReturnType<typeof useChurchNetwork>["people"][number];
+  members: ReturnType<typeof useChurchNetwork>["members"];
   regions: ReturnType<typeof useChurchNetwork>["regions"];
   churches: ReturnType<typeof useChurchNetwork>["localChurches"];
   users: ReturnType<typeof useChurchNetwork>["users"];
@@ -124,9 +155,11 @@ function NewcomerForm({
       regions[0]?.id ?? "",
       churches[0]?.id ?? "",
       currentUserId,
+      members,
     ),
   );
   const [error, setError] = useState("");
+  const [activeInviterIndex, setActiveInviterIndex] = useState(0);
   const availableChurches = churches.filter(
     (church) => church.regionId === values.regionId,
   );
@@ -141,6 +174,48 @@ function NewcomerForm({
         churches,
       ),
   );
+  const regionChurchCount = availableChurches.filter(
+    (church) => church.regionId === values.regionId,
+  ).length;
+  const availableInviters = members.filter((member) => {
+    const memberRegion = regions.find(
+      (region) => region.name === member.region,
+    );
+    const memberChurch = churches.find(
+      (church) =>
+        church.name === member.localChurch &&
+        church.regionId === memberRegion?.id,
+    );
+    return (
+      memberRegion?.id === values.regionId &&
+      memberChurch &&
+      (values.invitedByScope === "region" ||
+        memberChurch.id === values.churchId)
+    );
+  });
+  const inviterQuery = values.invitedBySearch.trim().toLocaleLowerCase();
+  const inviterResults =
+    inviterQuery.length >= 2 && !values.invitedByMemberId
+      ? availableInviters
+          .filter((member) =>
+            `${member.firstName} ${member.lastName}`
+              .toLocaleLowerCase()
+              .includes(inviterQuery),
+          )
+          .slice(0, 8)
+      : [];
+  const isInviterListOpen =
+    values.invitedBySearch.trim().length >= 2 &&
+    !values.invitedByMemberId;
+
+  function chooseInviter(member: (typeof members)[number]) {
+    setValues((current) => ({
+      ...current,
+      invitedByMemberId: member.id,
+      invitedBy: "",
+      invitedBySearch: `${member.firstName} ${member.lastName}`,
+    }));
+  }
 
   function setField<K extends keyof NewcomerDraft>(
     field: K,
@@ -151,6 +226,14 @@ function NewcomerForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (
+      values.invitedByMode === "member" &&
+      values.invitedBySearch.trim() &&
+      !values.invitedByMemberId
+    ) {
+      setError("Select a member from the search results or choose Someone else.");
+      return;
+    }
     const message = onSave({
       person: {
         firstName: values.firstName,
@@ -169,7 +252,12 @@ function NewcomerForm({
       regionId: values.regionId,
       churchId: values.churchId,
       referralSource: values.referralSource,
-      invitedBy: values.invitedBy,
+      invitedBy:
+        values.invitedByMode === "other" ? values.invitedBy : "",
+      invitedByMemberId:
+        values.invitedByMode === "member"
+          ? values.invitedByMemberId || null
+          : null,
       stage: values.stage,
       attendanceStatus: values.attendanceStatus,
       assignedToUserId: values.assignedToUserId || null,
@@ -279,9 +367,15 @@ function NewcomerForm({
               const firstChurch = churches.find(
                 (church) => church.regionId === nextRegionId,
               );
-              setField("regionId", nextRegionId);
-              setField("churchId", firstChurch?.id ?? "");
-              setField("assignedToUserId", "");
+              setValues((current) => ({
+                ...current,
+                regionId: nextRegionId,
+                churchId: firstChurch?.id ?? "",
+                assignedToUserId: "",
+                invitedByMemberId: "",
+                invitedBySearch: "",
+                invitedByScope: "church",
+              }));
             }}
             required
             value={values.regionId}
@@ -300,8 +394,14 @@ function NewcomerForm({
           <select
             className={fieldClassName}
             onChange={(event) => {
-              setField("churchId", event.target.value);
-              setField("assignedToUserId", "");
+              setValues((current) => ({
+                ...current,
+                churchId: event.target.value,
+                assignedToUserId: "",
+                invitedByMemberId: "",
+                invitedBySearch: "",
+                invitedByScope: "church",
+              }));
             }}
             required
             value={values.churchId}
@@ -343,16 +443,171 @@ function NewcomerForm({
             ))}
           </select>
         </label>
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
+        <div className="block sm:col-span-2">
+          <label className="mb-1.5 block text-xs font-medium text-[#58675e]">
             Invited by
-          </span>
-          <input
+          </label>
+          <select
+            aria-label="Inviter type"
             className={fieldClassName}
-            onChange={(event) => setField("invitedBy", event.target.value)}
-            value={values.invitedBy}
-          />
-        </label>
+            onChange={(event) => {
+              const mode = event.target.value as "member" | "other";
+              setValues((current) => ({
+                ...current,
+                invitedByMode: mode,
+                invitedBy: "",
+                invitedByMemberId: "",
+                invitedBySearch: "",
+                invitedByScope: "church",
+              }));
+            }}
+            value={values.invitedByMode}
+          >
+            <option value="member">Church member</option>
+            <option value="other">Someone else</option>
+          </select>
+          {values.invitedByMode === "member" ? (
+            <div className="mt-2">
+              <div className="flex flex-wrap gap-2">
+                <input
+                  aria-autocomplete="list"
+                  aria-controls="inviter-search-results"
+                  aria-activedescendant={
+                    inviterResults[activeInviterIndex]
+                      ? `inviter-option-${inviterResults[activeInviterIndex].id}`
+                      : undefined
+                  }
+                  aria-expanded={isInviterListOpen}
+                  aria-label="Search members by name"
+                  className={`${fieldClassName} min-w-[220px] flex-1`}
+                  onKeyDown={(event) => {
+                    if (!inviterResults.length) return;
+                    if (event.key === "ArrowDown") {
+                      event.preventDefault();
+                      setActiveInviterIndex((index) =>
+                        Math.min(index + 1, inviterResults.length - 1),
+                      );
+                    } else if (event.key === "ArrowUp") {
+                      event.preventDefault();
+                      setActiveInviterIndex((index) =>
+                        Math.max(index - 1, 0),
+                      );
+                    } else if (event.key === "Enter") {
+                      event.preventDefault();
+                      chooseInviter(inviterResults[activeInviterIndex]);
+                    }
+                  }}
+                  onChange={(event) => {
+                    setActiveInviterIndex(0);
+                    setValues((current) => ({
+                      ...current,
+                      invitedBySearch: event.target.value,
+                      invitedByMemberId: "",
+                    }));
+                  }}
+                  placeholder="Type at least 2 characters"
+                  role="combobox"
+                  value={values.invitedBySearch}
+                />
+                {regionChurchCount > 1 && (
+                  <div className="flex rounded-xl border border-[#e1e7e1] p-1">
+                    <button
+                      aria-pressed={values.invitedByScope === "church"}
+                      className={`rounded-lg px-3 text-xs font-medium ${
+                        values.invitedByScope === "church"
+                          ? "bg-[#edf3ed] text-[#3d7054]"
+                          : "text-[#748078]"
+                      }`}
+                      onClick={() => setField("invitedByScope", "church")}
+                      type="button"
+                    >
+                      This church
+                    </button>
+                    <button
+                      aria-pressed={values.invitedByScope === "region"}
+                      className={`rounded-lg px-3 text-xs font-medium ${
+                        values.invitedByScope === "region"
+                          ? "bg-[#edf3ed] text-[#3d7054]"
+                          : "text-[#748078]"
+                      }`}
+                      onClick={() => setField("invitedByScope", "region")}
+                      type="button"
+                    >
+                      Whole region
+                    </button>
+                  </div>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs text-[#879189]">
+                Search is limited to {values.invitedByScope === "church"
+                  ? "this church"
+                  : "churches in this region"}
+                . Choose Someone else to enter a non-member&apos;s name.
+              </p>
+              {isInviterListOpen && (
+                  <div
+                    className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#e1e7e1] bg-white shadow-lg"
+                    id="inviter-search-results"
+                    role="listbox"
+                  >
+                    {inviterResults.length ? (
+                      inviterResults.map((member) => (
+                        <button
+                          aria-selected={
+                            inviterResults[activeInviterIndex]?.id === member.id
+                          }
+                          className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-[#f4f7f3]"
+                          id={`inviter-option-${member.id}`}
+                          key={member.id}
+                          onClick={() => chooseInviter(member)}
+                          onMouseEnter={() =>
+                            setActiveInviterIndex(
+                              inviterResults.findIndex(
+                                (result) => result.id === member.id,
+                              ),
+                            )
+                          }
+                          role="option"
+                          type="button"
+                        >
+                          <span className="font-medium text-[#304137]">
+                            {member.firstName} {member.lastName}
+                          </span>
+                          <span className="text-xs text-[#879189]">
+                            {member.localChurch}
+                          </span>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="px-3 py-2.5 text-sm text-[#748078]">
+                        No members match that search in this scope.
+                      </p>
+                    )}
+                  </div>
+                )}
+              {values.invitedByMemberId && (
+                <button
+                  className="mt-1.5 text-xs font-medium text-[#3d7054] hover:underline"
+                  onClick={() => {
+                    setField("invitedByMemberId", "");
+                    setField("invitedBySearch", "");
+                  }}
+                  type="button"
+                >
+                  Clear selected member
+                </button>
+              )}
+            </div>
+          ) : (
+            <input
+              aria-label="Inviter name"
+              className={`${fieldClassName} mt-2`}
+              onChange={(event) => setField("invitedBy", event.target.value)}
+              placeholder="Enter inviter's name"
+              value={values.invitedBy}
+            />
+          )}
+        </div>
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-[#58675e]">
             Follow-up owner
@@ -442,6 +697,7 @@ function NewcomerForm({
 function NewcomerDetails({
   newcomer,
   person,
+  members,
   users,
   regions,
   churches,
@@ -457,6 +713,7 @@ function NewcomerDetails({
 }: {
   newcomer: NewcomerRecord;
   person: ReturnType<typeof useChurchNetwork>["people"][number];
+  members: ReturnType<typeof useChurchNetwork>["members"];
   users: ReturnType<typeof useChurchNetwork>["users"];
   regions: ReturnType<typeof useChurchNetwork>["regions"];
   churches: ReturnType<typeof useChurchNetwork>["localChurches"];
@@ -487,6 +744,7 @@ function NewcomerDetails({
   const [error, setError] = useState("");
   const region = regions.find((item) => item.id === newcomer.regionId);
   const church = churches.find((item) => item.id === newcomer.churchId);
+  const invitedByName = getInvitedByName(newcomer, members) || "Not recorded";
   const assignee = users.find((item) => item.id === newcomer.assignedToUserId);
   const approver = users.find(
     (item) => item.id === newcomer.approvedByUserId,
@@ -553,7 +811,7 @@ function NewcomerDetails({
             ["Region", region?.name ?? "Unavailable"],
             ["Local church", church?.name ?? "Unavailable"],
             ["Referral source", newcomer.referralSource],
-            ["Invited by", newcomer.invitedBy || "Not recorded"],
+            ["Invited by", invitedByName],
             ["Follow-up owner", assignee?.name ?? "Not assigned"],
             ["Visits recorded", newcomer.attendanceHistory.length],
             [
@@ -831,6 +1089,7 @@ function NewcomerDetails({
 export default function NewcomersDashboard() {
   const {
     people,
+    members,
     newcomers,
     regions,
     localChurches,
@@ -1118,6 +1377,7 @@ export default function NewcomersDashboard() {
               const assignee = users.find(
                 (item) => item.id === newcomer.assignedToUserId,
               );
+              const invitedByName = getInvitedByName(newcomer, members);
               const outreach = outreachActivities.find(
                 (item) => item.id === newcomer.outreachId,
               );
@@ -1145,6 +1405,7 @@ export default function NewcomersDashboard() {
                         <span>First visit {formatDate(newcomer.firstVisitDate)}</span>
                         <span>{newcomer.attendanceHistory.length} visits</span>
                         <span>{assignee?.name ?? "Unassigned"}</span>
+                        {invitedByName && <span>Invited by {invitedByName}</span>}
                         {outreach && <span>From {outreach.name}</span>}
                       </div>
                     </div>
@@ -1189,6 +1450,7 @@ export default function NewcomersDashboard() {
           <NewcomerForm
             churches={accessibleChurches}
             currentUserId={currentUser.id}
+            members={members}
             newcomer={editingId !== "new" ? editingNewcomer : undefined}
             onCancel={() => setEditingId("")}
             onSave={handleSave}
@@ -1202,6 +1464,7 @@ export default function NewcomersDashboard() {
         <NewcomerDetails
           churches={localChurches}
           currentUser={currentUser}
+          members={members}
           newcomer={selectedNewcomer}
           onClose={() => setViewingId("")}
           onDecision={(decision, date, notes) =>
