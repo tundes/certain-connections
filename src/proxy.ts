@@ -1,10 +1,42 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifySessionToken } from "@/lib/session-token";
+import { updateSession } from "@/lib/supabase/proxy";
 
 const SESSION_COOKIE = "dlc-session";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  const response = await updateSession(request);
   const pathname = request.nextUrl.pathname;
+  const demoProxyRoutes = [
+    "/",
+    "/login",
+    "/register",
+    "/profile",
+    "/churches",
+    "/reports",
+    "/regions",
+    "/transfers",
+    "/settings",
+    "/restricted",
+  ];
+  if (
+    !demoProxyRoutes.includes(pathname) &&
+    pathname !== "/app" &&
+    !pathname.startsWith("/app/")
+  ) {
+    return response;
+  }
+
+  function redirect(url: URL) {
+    const redirectResponse = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+    for (const header of ["cache-control", "expires", "pragma"]) {
+      const value = response.headers.get(header);
+      if (value) redirectResponse.headers.set(header, value);
+    }
+    return redirectResponse;
+  }
+
   const publicRoutes = pathname === "/login" || pathname === "/register";
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = verifySessionToken(token);
@@ -12,10 +44,10 @@ export function proxy(request: NextRequest) {
   if (!session && !publicRoutes) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", pathname);
-    return NextResponse.redirect(login);
+    return redirect(login);
   }
   if (session && pathname === "/login") {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return redirect(new URL("/dashboard", request.url));
   }
 
   if (session) {
@@ -24,25 +56,15 @@ export function proxy(request: NextRequest) {
       pathname.startsWith("/reports") ||
       pathname.startsWith("/regions");
     if (session.role === "Member" && adminOnly) {
-      return NextResponse.redirect(new URL("/restricted", request.url));
+      return redirect(new URL("/restricted", request.url));
     }
   }
 
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {
   matcher: [
-    "/",
-    "/login",
-    "/register",
-    "/(app)/:path*",
-    "/profile",
-    "/churches",
-    "/reports",
-    "/regions",
-    "/transfers",
-    "/settings",
-    "/restricted",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

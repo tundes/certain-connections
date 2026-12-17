@@ -19,6 +19,19 @@ Open `http://localhost:3000`.
 
 Set `DEMO_ACCOUNTS_ENABLED=true` to enable the demonstration role switch and accounts. Set `DEMO_ACCOUNTS_ENABLED=false` to disable demo sign-in. Set `DEMO_SESSION_SECRET` to a long random value in deployed environments.
 
+## Supabase setup
+
+The Supabase client and session-refresh foundation is optional while the app uses demo sign-in. To configure it, add the project URL and publishable key from your Supabase project's Connect dialog to `.env.local`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=your-project-url
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+```
+
+Set both values in Vercel's environment settings as well, then redeploy. The publishable key is intended for browser use; never put a secret/service-role key or a database password in a `NEXT_PUBLIC_` variable. The browser and server clients are in `src/lib/supabase/`; the Next.js proxy refreshes Supabase cookies when configured.
+
+This setup does **not** connect the existing login or data store to Supabase. Completing the integration requires Supabase Auth flows, database schema and migrations, data migration, and row-level security policies for the application's roles and scopes. Do not use real member data until these and the protections below are in place.
+
 ## Demo accounts
 
 | Role | Email | Password |
