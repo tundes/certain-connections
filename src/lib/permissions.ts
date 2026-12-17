@@ -27,7 +27,36 @@ export function canExport(user: SessionUser) {
   return user.role === "Admin";
 }
 
-export function canViewAdminRoute(user: SessionUser, route: "members" | "reports" | "regions" | "transfers") {
+export function canManageFeatureLocation(
+  user: SessionUser,
+  regionId: string,
+  churchId: string,
+  regions: { id: string }[],
+  churches: Church[],
+) {
+  if (user.role !== "Admin") return false;
+  const region = regions.find((item) => item.id === regionId);
+  const church = churches.find((item) => item.id === churchId);
+  if (!region || !church || church.regionId !== region.id) return false;
+  if (user.adminScope === "National Administrator") return true;
+  if (user.adminScope === "Regional Administrator") {
+    return user.assignedRegionId === regionId;
+  }
+  return user.assignedChurchId === churchId;
+}
+
+export function canViewAdminRoute(
+  user: SessionUser,
+  route:
+    | "members"
+    | "reports"
+    | "regions"
+    | "transfers"
+    | "events"
+    | "newcomers"
+    | "follow-ups"
+    | "outreach",
+) {
   if (user.role !== "Admin") return false;
   if (route === "regions") return user.adminScope !== "Local Church Administrator";
   return true;

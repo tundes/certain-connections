@@ -44,6 +44,10 @@ export function AppShell({
     user.role === "Admin"
       ? [
           { href: "/reports", label: "Reports", icon: "reports" },
+          { href: "/events", label: "Events", icon: "calendar" },
+          { href: "/newcomers", label: "Newcomers", icon: "members" },
+          { href: "/follow-ups", label: "Follow-ups", icon: "calendar" },
+          { href: "/outreach", label: "Outreach", icon: "sparkles" },
           ...(user.adminScope !== "Local Church Administrator"
             ? [{ href: "/regions", label: "Regions", icon: "regions" as IconName }]
             : []),

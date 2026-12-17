@@ -1,4 +1,13 @@
-import type { Church, Member, Region, Transfer } from "@/types";
+import type {
+  Church,
+  ChurchEvent,
+  FollowUp,
+  Member,
+  Newcomer,
+  OutreachActivity,
+  Region,
+  Transfer,
+} from "@/types";
 
 export const seedRegions: Region[] = [
   { id: "REG-BOROUGH", name: "Borough Region", headquarters: "Clapham, London", verification: "Verified", note: "Borough and Clapham may refer to the same headquarters congregation." },
@@ -79,4 +88,73 @@ export const seedTransfers: Transfer[] = [
   { id: "TR-1001", memberId: "DLUK-2024-004", fromChurch: "Deeper Life Bible Church Leeds", toChurch: "Deeper Life Bible Church Reddish", fromChurchId: "CH-YORKSHIRE-HUMBER-01", toChurchId: "CH-GREATER-MANCHESTER-01", reason: "Relocated for work", status: "Pending", requestedAt: "2024-10-04" },
   { id: "TR-1002", memberId: "DLUK-2024-001", fromChurch: "Deeper Life Bible Church Plaistow", toChurch: "Deeper Life Bible Church Clapham", fromChurchId: "CH-PLAISTOW-01", toChurchId: "CH-BOROUGH-01", reason: "Now worshipping closer to home", status: "Completed", requestedAt: "2024-09-18" },
   { id: "TR-1003", memberId: "DLUK-2024-012", fromChurch: "Deeper Life Bible Church Edinburgh, Granton", toChurch: "Deeper Life Bible Church Glasgow", fromChurchId: "CH-SCOTLAND-04", toChurchId: "CH-SCOTLAND-01", reason: "", status: "Rejected", requestedAt: "2024-09-25" },
+];
+
+export const seedEvents = [
+  {
+    id: "EV-1001",
+    title: "Community Thanksgiving Service",
+    date: "2026-12-20",
+    venue: "Clapham",
+    regionId: "REG-BOROUGH",
+    churchId: "CH-BOROUGH-01",
+    category: "Community Event",
+    description: "A local thanksgiving and community gathering.",
+    status: "Upcoming",
+  },
+  {
+    id: "EV-1002",
+    title: "Regional Youth Fellowship",
+    date: "2026-11-15",
+    venue: "Plaistow",
+    regionId: "REG-PLAISTOW",
+    churchId: "CH-PLAISTOW-01",
+    category: "Youth Event",
+    description: "Regional fellowship and youth activities.",
+    status: "Completed",
+  },
+] satisfies ChurchEvent[];
+
+export const seedNewcomers = [
+  {
+    id: "NC-1001",
+    firstName: "Naomi",
+    lastName: "Sample",
+    email: "naomi.sample@example.org",
+    phone: "07700 900201",
+    firstVisitDate: "2026-11-22",
+    regionId: "REG-BOROUGH",
+    churchId: "CH-BOROUGH-01",
+    referralSource: "Personal invitation",
+    followUpConsent: true,
+    stage: "Follow-up Required",
+  },
+] satisfies Newcomer[];
+
+export const seedFollowUps = [
+  {
+    id: "FU-1001",
+    subject: "Welcome call",
+    contactName: "Naomi Sample",
+    dueDate: "2026-12-18",
+    type: "Call",
+    status: "Scheduled",
+    notes: "Follow up after first visit.",
+    regionId: "REG-BOROUGH",
+    churchId: "CH-BOROUGH-01",
+  },
+] satisfies FollowUp[];
+
+export const seedOutreach: OutreachActivity[] = [
+  {
+    id: "OA-1001",
+    name: "Clapham Community Outreach",
+    date: "2026-12-05",
+    location: "Clapham High Street",
+    regionId: "REG-BOROUGH",
+    churchId: "CH-BOROUGH-01",
+    peopleReached: 24,
+    newConverts: 3,
+    agreedFollowUps: 2,
+  },
 ];

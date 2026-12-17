@@ -50,11 +50,15 @@ Demo accounts are fictional and are intended for development only.
 - Regional administration
 - Transfer requests and Pending/Approved/Rejected/Completed workflows
 - Admin reporting with filters and CSV export
+- Admin event planning and status tracking
+- Scoped newcomer records and membership-stage tracking
+- Follow-up scheduling and completion tracking
+- Outreach activity logging and outcome totals
 - Settings, restricted-access, sign-out, loading, error and not-found states
 
 ## Data
 
-The current server-side store is an in-memory demonstration store in `src/lib/data-store.ts`. It can be replaced with a database implementation later. Personal data is not stored in `localStorage`.
+The current server-side store is an in-memory demonstration store in `src/lib/data-store.ts`. Member, newcomer, event, follow-up, and outreach records are filtered by the signed-in administrator's region or church scope. It can be replaced with a database implementation later. Personal data is not stored in `localStorage`.
 
 This prototype is not suitable for real membership data until authentication, database authorization, encryption, validation, audit logging and retention controls are implemented.
 
