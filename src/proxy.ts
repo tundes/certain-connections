@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { verifySessionToken } from "@/lib/session-token";
 
 const SESSION_COOKIE = "dlc-session";
 
@@ -6,19 +7,7 @@ export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const publicRoutes = pathname === "/login" || pathname === "/register";
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  let role: "Member" | "Admin" | undefined;
-  if (token) {
-    try {
-      const payload = token.split(".")[0];
-      const decoded = JSON.parse(
-        Buffer.from(payload, "base64url").toString("utf8"),
-      ) as { role?: "Member" | "Admin" };
-      role = decoded.role;
-    } catch {
-      role = undefined;
-    }
-  }
-  const session = token ? { role } : null;
+  const session = verifySessionToken(token);
 
   if (!session && !publicRoutes) {
     const login = new URL("/login", request.url);

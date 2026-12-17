@@ -1,7 +1,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { SessionUser } from "@/types";
 
-let developmentSecret: string | undefined;
+const globalForSessionToken = globalThis as typeof globalThis & {
+  __certainConnectionsDevelopmentSecret?: string;
+};
 
 export function getSessionSecret() {
   const secret = process.env.DEMO_SESSION_SECRET;
@@ -9,8 +11,9 @@ export function getSessionSecret() {
   if (process.env.NODE_ENV === "production") {
     throw new Error("DEMO_SESSION_SECRET is required in production.");
   }
-  developmentSecret ??= randomBytes(32).toString("hex");
-  return developmentSecret;
+  globalForSessionToken.__certainConnectionsDevelopmentSecret ??=
+    randomBytes(32).toString("hex");
+  return globalForSessionToken.__certainConnectionsDevelopmentSecret;
 }
 
 export function signSessionToken(user: SessionUser) {

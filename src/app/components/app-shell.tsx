@@ -165,7 +165,11 @@ export function AppShell({
             </label>
             <div className="more-links">
               {additional.map((item) => (
-                <Link href={item.href} key={item.href}>
+                <Link
+                  href={item.href}
+                  key={item.href}
+                  onClick={() => setMoreOpen(false)}
+                >
                   <span><Icon className="size-[18px]" name={item.icon} /></span>
                   <div><strong>{item.label}</strong></div>
                   <Icon className="size-[17px]" name="arrow" />
