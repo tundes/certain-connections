@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { registerMemberAction } from "@/app/actions/membership";
 import { Logo } from "@/app/components/logo";
 import { Icon } from "@/app/components/icons";
@@ -17,6 +17,7 @@ export function RegistrationForm({
 }) {
   const [step, setStep] = useState(1);
   const [consent, setConsent] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState({
     firstName: "",
     lastName: "",
@@ -45,6 +46,12 @@ export function RegistrationForm({
     }));
   }
 
+  function continueToNextStep() {
+    if (formRef.current?.reportValidity()) {
+      setStep((current) => Math.min(5, current + 1));
+    }
+  }
+
   if (state.member) {
     return (
       <main className="registration-shell success-shell">
@@ -68,7 +75,7 @@ export function RegistrationForm({
     <main className="registration-shell">
       <div className="registration-logo"><Logo /></div>
       <a className="close-registration" href="/login" aria-label="Close registration">×</a>
-      <form className="registration-card" action={formAction}>
+      <form className="registration-card" action={formAction} ref={formRef}>
         <div className="registration-heading">
           <p className="eyebrow">Member registration</p>
           <h1>{titles[step - 1]}</h1>
@@ -120,6 +127,16 @@ export function RegistrationForm({
           )}
           {step === 5 && (
             <div className="review-list">
+              <input name="firstName" type="hidden" value={values.firstName} />
+              <input name="lastName" type="hidden" value={values.lastName} />
+              <input name="dateOfBirth" type="hidden" value={values.dateOfBirth} />
+              <input name="email" type="hidden" value={values.email} />
+              <input name="phone" type="hidden" value={values.phone} />
+              <input name="city" type="hidden" value={values.city} />
+              <input name="postcode" type="hidden" value={values.postcode} />
+              <input name="country" type="hidden" value={values.country} />
+              <input name="regionId" type="hidden" value={values.regionId} />
+              <input name="churchId" type="hidden" value={values.churchId} />
               {[["Personal details", `${values.firstName} ${values.lastName}`], ["Contact information", `${values.email} · ${values.phone}`], ["Location", `${values.city}, ${values.postcode} · ${values.country}`], ["Selected church", churches.find((church) => church.id === values.churchId)?.name ?? ""]].map(([label, value], index) => (
                 <div className="review-row" key={label}>
                   <div><span>{label}</span><strong>{value}</strong></div>
@@ -141,7 +158,7 @@ export function RegistrationForm({
             <a className="button button-ghost" href="/login">Cancel</a>
           )}
           {step < 5 ? (
-            <button type="button" className="button button-primary" onClick={() => setStep((current) => Math.min(5, current + 1))}>Continue <Icon className="size-[18px]" name="arrow" /></button>
+            <button type="button" className="button button-primary" onClick={continueToNextStep}>Continue <Icon className="size-[18px]" name="arrow" /></button>
           ) : (
             <button type="submit" className="button button-primary" disabled={pending || !consent}>Submit registration <Icon className="size-[18px]" name="check" /></button>
           )}
