@@ -33,6 +33,7 @@ export function ChurchDirectory({
       (regionId === "All regions" || church.regionId === regionId),
   );
   const canManage = user.role === "Admin" && user.adminScope === "National Administrator";
+  const canViewVerification = user.role === "Admin";
 
   function openNew() {
     const region = regions[0];
@@ -56,7 +57,7 @@ export function ChurchDirectory({
       <section className="church-summary">
         <div><span><Icon className="size-5" name="churches" /></span><div><strong>{churches.length}</strong><small>Local churches</small></div></div>
         <div><span><Icon className="size-5" name="location" /></span><div><strong>{new Set(churches.map((church) => church.regionId)).size}</strong><small>UK regions</small></div></div>
-        <p>Select a church to view its location and verification status.</p>
+        <p>{canViewVerification ? "Select a church to view its location and verification status." : "Browse church locations across the UK."}</p>
       </section>
       <section className="directory-tools church-directory-tools">
         <label className="search-box"><Icon className="size-5" name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search church locations..." /></label>
@@ -67,7 +68,7 @@ export function ChurchDirectory({
       </section>
       {regions.filter((region) => filtered.some((church) => church.regionId === region.id)).map((region) => (
         <section className="region-section" key={region.id}>
-          <div className="region-heading"><h2>{region.name}</h2><span>{filtered.filter((church) => church.regionId === region.id).length} churches</span>{region.verification === "Pending Verification" && <span className="verification-badge">Pending Verification</span>}</div>
+          <div className="region-heading"><h2>{region.name}</h2><span>{filtered.filter((church) => church.regionId === region.id).length} churches</span>{canViewVerification && region.verification === "Pending Verification" && <span className="verification-badge">Pending Verification</span>}</div>
           <div className="church-grid">
             {filtered.filter((church) => church.regionId === region.id).map((church) => {
               const count = members.filter((member) => member.churchId === church.id).length;
@@ -78,7 +79,7 @@ export function ChurchDirectory({
                     <span className="region-label">{church.region}</span><h3>{church.name}</h3>
                     <p><Icon className="size-[15px]" name="location" /> {church.location}</p>
                     {user.role === "Admin" ? <div><strong>{count}</strong><span>registered {count === 1 ? "member" : "members"}</span></div> : <div className="public-church-label">Public church location</div>}
-                    {church.verification === "Pending Verification" && <span className="verification-badge">Pending Verification</span>}
+                    {canViewVerification && church.verification === "Pending Verification" && <span className="verification-badge">Pending Verification</span>}
                     {canManage && <button className="text-button" onClick={() => setEditor(church)} type="button"><Icon className="size-4" name="edit" /> Edit</button>}
                   </div>
                 </article>

@@ -25,9 +25,13 @@ export const ukPhoneSchema = z
 export const registrationSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(80),
   lastName: z.string().trim().min(1, "Last name is required").max(80),
-  email: z.email("Enter a valid email address"),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Enter a valid email address")),
   phone: ukPhoneSchema,
-  dateOfBirth: z.string().optional(),
+  dateOfBirth: z.iso.date("Enter a valid date of birth").optional(),
   city: z.string().trim().min(1, "City is required").max(100),
   postcode: ukPostcodeSchema,
   country: z.enum(["England", "Scotland", "Wales", "Northern Ireland"]),
@@ -35,6 +39,21 @@ export const registrationSchema = z.object({
   churchId: z.string().min(1, "Select a church"),
   consent: z.literal(true, { error: "Consent is required" }),
 });
+
+export const supabaseRegistrationSchema = registrationSchema
+  .extend({
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string(),
+  })
+  .superRefine((value, context) => {
+    if (value.password !== value.confirmPassword) {
+      context.addIssue({
+        code: "custom",
+        path: ["confirmPassword"],
+        message: "Passwords do not match.",
+      });
+    }
+  });
 
 export const memberUpdateSchema = z.object({
   firstName: z.string().trim().min(1).max(80),

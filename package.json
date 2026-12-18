@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "record:walkthrough": "node scripts/record-walkthrough.cjs",
+    "test:unit": "node --experimental-strip-types --test tests/member-registration.test.mjs",
+    "test:db": "supabase test db"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -23,6 +26,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "playwright": "^1.66.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

@@ -10,10 +10,12 @@ export function MemberProfile({
   member,
   user,
   churches,
+  readOnly = false,
 }: {
   member: Member;
   user: SessionUser;
   churches: Church[];
+  readOnly?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
@@ -45,7 +47,7 @@ export function MemberProfile({
             <p>{member.id} · Member since {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${member.joined}T12:00:00`))}</p>
           </div>
         </div>
-        {!editing && (
+        {!editing && !readOnly && (
           <div className="profile-actions">
             <button className="button button-secondary" onClick={() => setTransferOpen(true)} type="button"><Icon className="size-[17px]" name="transfer" /> Request Church Transfer</button>
             <button className="button button-secondary" onClick={() => setEditing(true)} type="button"><Icon className="size-[17px]" name="edit" /> Edit profile</button>
@@ -60,7 +62,7 @@ export function MemberProfile({
             <label className="profile-field"><span>First name</span>{editing ? <input name="firstName" defaultValue={member.firstName} /> : <strong>{member.firstName}</strong>}</label>
             <label className="profile-field"><span>Last name</span>{editing ? <input name="lastName" defaultValue={member.lastName} /> : <strong>{member.lastName}</strong>}</label>
             <label className="profile-field"><span>Membership ID</span><strong>{member.id}</strong></label>
-            {user.role === "Admin" ? (
+            {user.role === "Admin" && !readOnly ? (
               <label className="profile-field"><span>Membership status</span>{editing ? <select name="status" defaultValue={member.status}><option>Active</option><option>Pending</option><option>Inactive</option></select> : <strong>{member.status}</strong>}</label>
             ) : null}
           </div>
@@ -82,7 +84,7 @@ export function MemberProfile({
         </section>
         <section className="content-card profile-section church-assignment">
           <div className="section-title"><span><Icon className="size-5" name="churches" /></span><div><h2>Assigned church</h2><p>Member’s local congregation</p></div></div>
-          {editing && user.role === "Admin" ? (
+          {editing && user.role === "Admin" && !readOnly ? (
             <select name="churchId" defaultValue={member.churchId}>{churches.map((church) => <option value={church.id} key={church.id}>{church.name}</option>)}</select>
           ) : (
             <div className="assigned-church"><div className="church-mini"><Icon className="size-5" name="churches" /></div><div><strong>{member.church}</strong><span>{member.region}</span></div></div>

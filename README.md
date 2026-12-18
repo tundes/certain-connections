@@ -17,20 +17,48 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-Set `DEMO_ACCOUNTS_ENABLED=true` to enable the demonstration role switch and accounts. Set `DEMO_ACCOUNTS_ENABLED=false` to disable demo sign-in. Set `DEMO_SESSION_SECRET` to a long random value in deployed environments.
+Set `DEMO_ACCOUNTS_ENABLED=true` to enable the demonstration role switch and accounts. Set `DEMO_ACCOUNTS_ENABLED=false` in deployed environments. Set `DEMO_SESSION_SECRET` to a long random value wherever demo sessions are enabled.
 
 ## Supabase setup
 
-The Supabase client and session-refresh foundation is optional while the app uses demo sign-in. To configure it, add the project URL and publishable key from your Supabase project's Connect dialog to `.env.local`:
+The member registration, email confirmation, sign-in, pending approval, and scoped administrator approval flow uses Supabase Auth and Postgres when both Supabase values are configured in `.env.local`:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your-project-url
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-Set both values in Vercel's environment settings as well, then redeploy. The publishable key is intended for browser use; never put a secret/service-role key or a database password in a `NEXT_PUBLIC_` variable. The browser and server clients are in `src/lib/supabase/`; the Next.js proxy refreshes Supabase cookies when configured.
+Set these values in your hosting environment as well. Use your production origin for `NEXT_PUBLIC_SITE_URL`, and add `<site-url>/auth/callback` to Supabase Authentication's allowed redirect URLs. Keep email confirmations enabled. The publishable key is intended for browser use; this flow does not need a service-role key or database password.
 
-This setup does **not** connect the existing login or data store to Supabase. Completing the integration requires Supabase Auth flows, database schema and migrations, data migration, and row-level security policies for the application's roles and scopes. Do not use real member data until these and the protections below are in place.
+Apply the schema and initial region/church references with the Supabase CLI:
+
+```bash
+supabase start
+supabase db reset
+npm run test:db
+```
+
+The local database commands require the Supabase CLI and Docker. With email confirmations enabled, local confirmation messages are available in Supabase's Inbucket interface.
+
+For a hosted project, link the project and apply the migration with `supabase link --project-ref <project-ref>` and `supabase db push`. The migration is in `supabase/migrations/`; the RLS tests are in `supabase/tests/`.
+
+### Provision the first administrator
+
+Public registration always creates a `member` profile with `pending` status. It never accepts a role or admin scope from the browser. To create the first administrator, create/confirm the user in Supabase Authentication, then run an update from the Supabase SQL Editor. Replace the email with the administrator account:
+
+```sql
+update public.profiles
+set role = 'admin',
+    admin_scope = 'national',
+    assigned_region_id = null,
+    assigned_church_id = null
+where email = lower('admin@example.org');
+```
+
+For a regional administrator, use `admin_scope = 'regional'` and set `assigned_region_id` to a region ID such as `REG-BOROUGH`. For a local church administrator, use `admin_scope = 'local_church'` and set `assigned_church_id` to a church ID such as `CH-BOROUGH-01`. The selected account can then sign in through the normal account sign-in form.
+
+The flow is: member registration (with consent and password) → email confirmation → pending approval → administrator approval within their database-enforced scope → member sign-in. Pending members can only access the approval waiting page. The database does not permit users to edit their role, scope, or approval status.
 
 ## Demo accounts
 
@@ -56,6 +84,7 @@ Demo accounts are fictional and are intended for development only.
 ## Features
 
 - Demo login and role switch
+- Supabase member signup, email confirmation, approval gating, and account sign-in when configured
 - Five-step member registration with required unchecked consent
 - Member dashboard and private profile
 - Scoped member directory and profile editing
@@ -71,9 +100,15 @@ Demo accounts are fictional and are intended for development only.
 
 ## Data
 
-The current server-side store is an in-memory demonstration store in `src/lib/data-store.ts`. Member, newcomer, event, follow-up, and outreach records are filtered by the signed-in administrator's region or church scope. It can be replaced with a database implementation later. Personal data is not stored in `localStorage`.
+When Supabase is configured, member registration records and their approval status persist in Postgres. Row-level security lets members read only their own record and limits administrator reads/approvals to their assigned national, regional, or church scope. Regions and churches are seeded by the migration. The existing demo store still backs the other prototype workflows (transfers, events, newcomers, follow-ups, outreach, and reporting); those records are not yet persistent.
 
-This prototype is not suitable for real membership data until authentication, database authorization, encryption, validation, audit logging and retention controls are implemented.
+Do not treat the prototype as a complete production membership system: audit logging, retention controls, operational monitoring, backup/recovery procedures, and a privacy review remain necessary before storing real member data.
+
+## Mobile walkthrough
+
+With demo accounts enabled and the app running locally, set the `DEMO_*` walkthrough credentials in `.env.local` using `.env.example` as a template. Run `npm run record:walkthrough -- --test` for a visible, unrecorded check, then `npm run record:walkthrough` to record the demo account tours. The recorder does not submit a new registration.
+
+Run `node scripts/fit-to-2min.cjs` with FFmpeg installed to create a video of at most two minutes in `scripts/recordings/`. The final silent and narrated MP4s are tracked; temporary recordings and environment files are ignored.
 
 ## Checks
 
@@ -81,4 +116,6 @@ This prototype is not suitable for real membership data until authentication, da
 npm run lint
 npx tsc --noEmit
 npm run build
+npm run test:unit
+npm run test:db
 ```
