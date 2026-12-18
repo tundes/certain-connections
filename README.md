@@ -104,6 +104,12 @@ When Supabase is configured, member registration records and their approval stat
 
 Do not treat the prototype as a complete production membership system: audit logging, retention controls, operational monitoring, backup/recovery procedures, and a privacy review remain necessary before storing real member data.
 
+## Mobile walkthrough
+
+With demo accounts enabled and the app running locally, set the `DEMO_*` walkthrough credentials in `.env.local` using `.env.example` as a template. Run `npm run record:walkthrough -- --test` for a visible, unrecorded check, then `npm run record:walkthrough` to record the demo account tours. The recorder does not submit a new registration.
+
+Run `node scripts/fit-to-2min.cjs` with FFmpeg installed to create a video of at most two minutes in `scripts/recordings/`. The final silent and narrated MP4s are tracked; temporary recordings and environment files are ignored.
+
 ## Checks
 
 ```bash

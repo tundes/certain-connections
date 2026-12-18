@@ -51,8 +51,8 @@ export function LoginForm({
               <div className="demo-role-control">
                 <span className="demo-mode-label">Sign-in method</span>
                 <div className="role-switch" aria-label="Sign-in method">
-                  <button className={mode === "account" ? "active" : ""} onClick={() => setMode("account")} type="button">Account</button>
-                  <button className={mode === "demo" ? "active" : ""} onClick={() => setMode("demo")} type="button">Demo</button>
+                  <button data-testid="login-mode-account" className={mode === "account" ? "active" : ""} onClick={() => setMode("account")} type="button">Account</button>
+                  <button data-testid="login-mode-demo" className={mode === "demo" ? "active" : ""} onClick={() => setMode("demo")} type="button">Demo</button>
                 </div>
               </div>
             </div>
@@ -65,6 +65,7 @@ export function LoginForm({
                   <div className="role-switch" aria-label="Demo mode role switch">
                     {(["Member", "Admin"] as Role[]).map((item) => (
                       <button
+                        data-testid={item === "Member" ? "login-role-member" : "login-role-admin"}
                         className={role === item ? "active" : ""}
                         key={item}
                         onClick={() => setRole(item)}
@@ -79,7 +80,7 @@ export function LoginForm({
               {role === "Admin" && (
                 <label className="admin-scope-select login-admin-scope">
                   <span>Administrator role</span>
-                  <select value={scope} onChange={(event) => setScope(event.target.value as AdminScope)}>
+                  <select data-testid="admin-role-select" value={scope} onChange={(event) => setScope(event.target.value as AdminScope)}>
                     <option>National Administrator</option>
                     <option>Regional Administrator</option>
                     <option>Local Church Administrator</option>
@@ -105,19 +106,19 @@ export function LoginForm({
             )}
             <label className="field">
               <span>Email address <b>*</b></span>
-              <input name="email" type="email" placeholder="you@example.org" autoComplete="email" required />
+              <input data-testid="login-email" name="email" type="email" placeholder="you@example.org" autoComplete="email" required />
             </label>
             <label className="field">
               <span>Password <b>*</b></span>
-              <input name="password" type="password" placeholder="Enter your password" autoComplete="current-password" required />
+              <input data-testid="login-password" name="password" type="password" placeholder="Enter your password" autoComplete="current-password" required />
             </label>
             {state?.message && <p role="alert" className="field small">{state.message}</p>}
-            <button className="button button-primary button-full" type="submit" disabled={pending}>
+            <button data-testid="login-submit" className="button button-primary button-full" type="submit" disabled={pending}>
               {pending ? "Signing in..." : "Sign in"} <Icon className="size-[18px]" name="arrow" />
             </button>
           </form>
           <div className="divider"><span>New to Certain Connections?</span></div>
-          <a className="button button-secondary button-full" href="/register">Create an account</a>
+          <a data-testid="create-account-link" className="button button-secondary button-full" href="/register">Create an account</a>
           <p className="privacy-note">
             Your information is handled securely and is only visible to authorised church administrators.
           </p>

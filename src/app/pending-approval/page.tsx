@@ -21,7 +21,7 @@ export default async function PendingApprovalPage() {
           A church administrator must approve your membership before your account can access the member area.
         </p>
         <form action={logoutAction}>
-          <button className="button button-primary button-full" type="submit">Sign out</button>
+          <button data-testid="pending-sign-out" className="button button-primary button-full" type="submit">Sign out</button>
         </form>
       </section>
     </main>

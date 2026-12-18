@@ -79,6 +79,7 @@ export function AppShell({
         <nav>
           {[...primary.slice(0, 3), ...additional, primary[3]].filter(Boolean).map((item) => (
             <Link
+              data-testid={`sidebar-${item.href.slice(1)}`}
               className={pathname === item.href || pathname.startsWith(`${item.href}/`) ? "active" : ""}
               href={item.href}
               key={item.href}
@@ -95,6 +96,7 @@ export function AppShell({
               <div className="role-switch" aria-label="Demo mode role switch">
                 {(["Member", "Admin"] as Role[]).map((role) => (
                   <button
+                    data-testid={role === "Member" ? "app-role-member" : "app-role-admin"}
                     className={user.role === role ? "active" : ""}
                     key={role}
                     onClick={() => changeRole(role)}
@@ -108,6 +110,7 @@ export function AppShell({
                 <label className="admin-scope-select">
                   <span>Administrator role</span>
                   <select
+                    data-testid="app-admin-role-select"
                     onChange={(event) => changeScope(event.target.value as AdminScope)}
                     value={user.adminScope}
                   >
@@ -120,7 +123,7 @@ export function AppShell({
             </div>
           )}
           <form action={logoutAction}>
-            <button className="logout" type="submit">
+            <button data-testid="desktop-sign-out" className="logout" type="submit">
               <Icon className="size-[19px]" name="logout" /> Sign out
             </button>
           </form>
@@ -134,6 +137,7 @@ export function AppShell({
               <div className="role-switch" aria-label="Demo mode role switch">
                 {(["Member", "Admin"] as Role[]).map((role) => (
                   <button
+                    data-testid={role === "Member" ? "app-role-mobile-member" : "app-role-mobile-admin"}
                     className={user.role === role ? "active" : ""}
                     key={role}
                     onClick={() => changeRole(role)}
@@ -154,12 +158,13 @@ export function AppShell({
           <div className="more-menu">
             <div className="more-menu-heading">
               <strong>More</strong>
-              <button onClick={() => setMoreOpen(false)} type="button" aria-label="Close more menu">×</button>
+              <button data-testid="more-close" onClick={() => setMoreOpen(false)} type="button" aria-label="Close more menu">×</button>
             </div>
             {user.authSource !== "supabase" && (
               <label className="admin-scope-select">
                 <span>Administrator role</span>
                 <select
+                  data-testid="more-admin-role-select"
                   onChange={(event) => changeScope(event.target.value as AdminScope)}
                   value={user.adminScope}
                 >
@@ -172,6 +177,7 @@ export function AppShell({
             <div className="more-links">
               {additional.map((item) => (
                 <Link
+                  data-testid={`more-${item.href.slice(1).replace("/", "-")}`}
                   href={item.href}
                   key={item.href}
                   onClick={() => setMoreOpen(false)}
@@ -183,7 +189,7 @@ export function AppShell({
               ))}
             </div>
             <form action={logoutAction}>
-              <button className="mobile-logout" type="submit">
+              <button data-testid="mobile-sign-out" className="mobile-logout" type="submit">
                 <Icon className="size-[18px]" name="logout" /> Sign out
               </button>
             </form>
@@ -192,6 +198,7 @@ export function AppShell({
         <nav className={`bottom-nav ${user.role === "Member" ? "member-nav" : ""}`}>
           {primary.map((item) => (
             <Link
+              data-testid={`nav-${item.label.toLowerCase().replaceAll(" ", "-")}`}
               className={pathname === item.href || pathname.startsWith(`${item.href}/`) ? "active" : ""}
               href={item.href}
               key={item.href}
@@ -202,6 +209,7 @@ export function AppShell({
           ))}
           {user.role === "Admin" && (
             <button
+              data-testid="nav-more"
               className={moreOpen ? "active" : ""}
               onClick={() => setMoreOpen((open) => !open)}
               type="button"

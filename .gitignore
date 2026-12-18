@@ -12,6 +12,11 @@
 
 # testing
 /coverage
+/recordings/
+/scripts/recordings/*
+!/scripts/recordings/walkthrough-2min.mp4
+!/scripts/recordings/walkthrough-with-voiceover.mp4
+/supabase/.temp/
 
 # next.js
 /.next/

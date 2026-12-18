@@ -18,7 +18,7 @@ export default async function AccountInactivePage() {
         <h1>Your membership is inactive.</h1>
         <p>Contact your church administrator if you believe this is a mistake.</p>
         <form action={logoutAction}>
-          <button className="button button-primary button-full" type="submit">Sign out</button>
+          <button data-testid="inactive-sign-out" className="button button-primary button-full" type="submit">Sign out</button>
         </form>
       </section>
     </main>
