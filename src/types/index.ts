@@ -123,7 +123,9 @@ export type SessionUser = {
   id: string;
   role: Role;
   adminScope: AdminScope;
+  authSource?: "demo" | "supabase";
   memberId?: string;
+  memberStatus?: MemberStatus;
   assignedRegionId?: string;
   assignedChurchId?: string;
 };

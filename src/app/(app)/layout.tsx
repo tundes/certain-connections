@@ -9,5 +9,11 @@ export default async function AppLayout({
 }) {
   const user = await getSession();
   if (!user) redirect("/login");
+  if (user.role === "Member" && user.memberStatus === "Pending") {
+    redirect("/pending-approval");
+  }
+  if (user.role === "Member" && user.memberStatus === "Inactive") {
+    redirect("/account-inactive");
+  }
   return <AppShell user={user}>{children}</AppShell>;
 }

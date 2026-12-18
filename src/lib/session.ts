@@ -3,11 +3,20 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { AdminScope, SessionUser } from "@/types";
 import { signSessionToken, verifySessionToken } from "@/lib/session-token";
+import { demoAccountsEnabled } from "@/lib/demo-auth";
+import { getSupabaseConfig } from "@/lib/supabase/config";
+import { getSupabaseSessionUser } from "@/lib/supabase/session";
 
 const SESSION_COOKIE = "dlc-session";
 export { signSessionToken, verifySessionToken };
 
 export async function getSession() {
+  if (getSupabaseConfig()) {
+    const user = await getSupabaseSessionUser();
+    if (user) return user;
+  }
+
+  if (!demoAccountsEnabled) return null;
   const cookieStore = await cookies();
   return verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
 }
@@ -37,6 +46,7 @@ export function createAdminSession(scope: AdminScope): SessionUser {
     id: `demo-${scope.toLowerCase().replaceAll(" ", "-")}`,
     role: "Admin",
     adminScope: scope,
+    authSource: "demo",
     assignedRegionId:
       scope === "Regional Administrator" ? "REG-BOROUGH" : undefined,
     assignedChurchId:
@@ -49,7 +59,9 @@ export function createMemberSession(): SessionUser {
     id: "demo-member",
     role: "Member",
     adminScope: "National Administrator",
+    authSource: "demo",
     memberId: getDemoMemberId(),
+    memberStatus: "Active",
   };
 }
 

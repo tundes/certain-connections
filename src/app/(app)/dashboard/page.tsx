@@ -4,12 +4,17 @@ import { dataStore } from "@/lib/data-store";
 import { getScopedData } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
 import { Icon } from "@/app/components/icons";
+import { listSupabaseMembers } from "@/lib/supabase/members";
 
 export default async function DashboardPage() {
   const user = await getSession();
   if (!user) redirect("/login");
+  const members =
+    user.authSource === "supabase"
+      ? await listSupabaseMembers()
+      : dataStore.listMembers();
   const scoped = getScopedData(user, {
-    members: dataStore.listMembers(),
+    members,
     churches: dataStore.listChurches(),
     transfers: dataStore.listTransfers(),
   });
@@ -72,7 +77,7 @@ export default async function DashboardPage() {
           <div className="card-header"><div><h2>{user.role === "Admin" ? "Quick actions" : "What would you like to do?"}</h2><p>{user.role === "Admin" ? "Common tasks" : "Private member actions"}</p></div></div>
           {user.role === "Admin" ? (
             <>
-              <Link href="/members/new"><span className="quick-icon"><Icon name="plus" /></span><span><strong>Add a new member</strong><small>Create a membership record</small></span><Icon className="size-[18px]" name="arrow" /></Link>
+              {user.authSource !== "supabase" && <Link href="/members/new"><span className="quick-icon"><Icon name="plus" /></span><span><strong>Add a new member</strong><small>Create a membership record</small></span><Icon className="size-[18px]" name="arrow" /></Link>}
               <Link href="/members"><span className="quick-icon"><Icon name="members" /></span><span><strong>View member directory</strong><small>Search and manage members</small></span><Icon className="size-[18px]" name="arrow" /></Link>
               <Link href="/churches"><span className="quick-icon"><Icon name="churches" /></span><span><strong>Browse churches</strong><small>View locations by region</small></span><Icon className="size-[18px]" name="arrow" /></Link>
             </>

@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 export default async function NewMemberPage() {
   const user = await getSession();
   if (!user) redirect("/login");
+  if (user.role !== "Admin") redirect("/restricted");
+  if (user.authSource === "supabase") redirect("/members");
   const scoped = getScopedData(user, {
     members: dataStore.listMembers(),
     churches: dataStore.listChurches(),
@@ -18,6 +20,7 @@ export default async function NewMemberPage() {
         scoped.churches.some((church) => church.regionId === region.id),
       )}
       churches={scoped.churches}
+      supabaseEnabled={false}
     />
   );
 }

@@ -1304,6 +1304,23 @@
   border-color: rgba(36, 90, 145, 0.3);
   box-shadow: var(--shadow);
 }
+.member-card-main {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.member-approval {
+  margin-top: 12px;
+}
+.member-approval p,
+.approval-result {
+  margin: 6px 0 0;
+  color: var(--green);
+  font-size: 11px;
+}
+.member-approval [role="alert"] {
+  color: #a64c4c;
+}
 .member-card-top {
   margin-bottom: 14px;
   display: flex;
@@ -1344,7 +1361,7 @@
   white-space: nowrap;
 }
 .member-card-footer {
-  margin: 17px -20px -20px;
+  margin: 17px -20px 0;
   padding: 12px 20px;
   border-top: 1px solid #edf0f2;
   display: flex;

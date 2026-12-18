@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { demoAccountsEnabled } from "@/lib/demo-auth";
 import { verifySessionToken } from "@/lib/session-token";
 import { updateSession } from "@/lib/supabase/proxy";
 
 const SESSION_COOKIE = "dlc-session";
 
 export async function proxy(request: NextRequest) {
-  const response = await updateSession(request);
+  const { response, authenticated: supabaseAuthenticated } = await updateSession(request);
   const pathname = request.nextUrl.pathname;
   const demoProxyRoutes = [
     "/",
@@ -39,14 +40,15 @@ export async function proxy(request: NextRequest) {
 
   const publicRoutes = pathname === "/login" || pathname === "/register";
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  const session = verifySessionToken(token);
+  const session = demoAccountsEnabled ? verifySessionToken(token) : null;
+  const authenticated = Boolean(session || supabaseAuthenticated);
 
-  if (!session && !publicRoutes) {
+  if (!authenticated && !publicRoutes) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", pathname);
     return redirect(login);
   }
-  if (session && pathname === "/login") {
+  if (authenticated && pathname === "/login") {
     return redirect(new URL("/dashboard", request.url));
   }
 

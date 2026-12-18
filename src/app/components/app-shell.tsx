@@ -89,34 +89,36 @@ export function AppShell({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="role-card">
-            <span>Demo Mode Only</span>
-            <div className="role-switch" aria-label="Demo mode role switch">
-              {(["Member", "Admin"] as Role[]).map((role) => (
-                <button
-                  className={user.role === role ? "active" : ""}
-                  key={role}
-                  onClick={() => changeRole(role)}
-                  type="button"
-                >
-                  {role}
-                </button>
-              ))}
+          {user.authSource !== "supabase" && (
+            <div className="role-card">
+              <span>Demo Mode Only</span>
+              <div className="role-switch" aria-label="Demo mode role switch">
+                {(["Member", "Admin"] as Role[]).map((role) => (
+                  <button
+                    className={user.role === role ? "active" : ""}
+                    key={role}
+                    onClick={() => changeRole(role)}
+                    type="button"
+                  >
+                    {role}
+                  </button>
+                ))}
+              </div>
+              {user.role === "Admin" && (
+                <label className="admin-scope-select">
+                  <span>Administrator role</span>
+                  <select
+                    onChange={(event) => changeScope(event.target.value as AdminScope)}
+                    value={user.adminScope}
+                  >
+                    <option>National Administrator</option>
+                    <option>Regional Administrator</option>
+                    <option>Local Church Administrator</option>
+                  </select>
+                </label>
+              )}
             </div>
-            {user.role === "Admin" && (
-              <label className="admin-scope-select">
-                <span>Administrator role</span>
-                <select
-                  onChange={(event) => changeScope(event.target.value as AdminScope)}
-                  value={user.adminScope}
-                >
-                  <option>National Administrator</option>
-                  <option>Regional Administrator</option>
-                  <option>Local Church Administrator</option>
-                </select>
-              </label>
-            )}
-          </div>
+          )}
           <form action={logoutAction}>
             <button className="logout" type="submit">
               <Icon className="size-[19px]" name="logout" /> Sign out
@@ -128,18 +130,20 @@ export function AppShell({
         <header className="mobile-topbar">
           <Logo compact />
           <div>
-            <div className="role-switch" aria-label="Demo mode role switch">
-              {(["Member", "Admin"] as Role[]).map((role) => (
-                <button
-                  className={user.role === role ? "active" : ""}
-                  key={role}
-                  onClick={() => changeRole(role)}
-                  type="button"
-                >
-                  {role}
-                </button>
-              ))}
-            </div>
+            {user.authSource !== "supabase" && (
+              <div className="role-switch" aria-label="Demo mode role switch">
+                {(["Member", "Admin"] as Role[]).map((role) => (
+                  <button
+                    className={user.role === role ? "active" : ""}
+                    key={role}
+                    onClick={() => changeRole(role)}
+                    type="button"
+                  >
+                    {role}
+                  </button>
+                ))}
+              </div>
+            )}
             <Link className="mini-avatar" href="/settings" aria-label="Open settings">
               {user.role === "Member" ? "ME" : "AD"}
             </Link>
@@ -152,17 +156,19 @@ export function AppShell({
               <strong>More</strong>
               <button onClick={() => setMoreOpen(false)} type="button" aria-label="Close more menu">×</button>
             </div>
-            <label className="admin-scope-select">
-              <span>Administrator role</span>
-              <select
-                onChange={(event) => changeScope(event.target.value as AdminScope)}
-                value={user.adminScope}
-              >
-                <option>National Administrator</option>
-                <option>Regional Administrator</option>
-                <option>Local Church Administrator</option>
-              </select>
-            </label>
+            {user.authSource !== "supabase" && (
+              <label className="admin-scope-select">
+                <span>Administrator role</span>
+                <select
+                  onChange={(event) => changeScope(event.target.value as AdminScope)}
+                  value={user.adminScope}
+                >
+                  <option>National Administrator</option>
+                  <option>Regional Administrator</option>
+                  <option>Local Church Administrator</option>
+                </select>
+              </label>
+            )}
             <div className="more-links">
               {additional.map((item) => (
                 <Link
